@@ -1,40 +1,28 @@
-import time
-import torch
-def main() -> None:
-    print("PyTorch version:", torch.__version__)
-    print("MPS built:", torch.backends.mps.is_built())
-    print("MPS available:", torch.backends.mps.is_available())
+class ByteEncoder:
+    """
+    Converts Unicode text to UTF-8 byte IDs
+    and converts byte IDs back to text.
+    """
 
-    if not torch.backends.mps.is_available():
-        raise RuntimeError(
-            "Apple MPS is not available. Check the PyTorch installation."
-        )
+    VOCAB_SIZE = 256
 
-    device = torch.device("mps")
+    def encode(self, text: str) -> list:
+        if not isinstance(text, str):
+            raise TypeError("text must be a string")
 
-    size = 4096
+        return list(text.encode("utf-8"))
 
-    print(f"\nCreating {size}x{size} matrices on:", device)
+    def decode(self, token_ids: list) -> str:
+        if not isinstance(token_ids, list):
+            raise TypeError("token_ids must be a list")
 
-    a = torch.randn(size, size, device=device)
-    b = torch.randn(size, size, device=device)
+        for token_id in token_ids:
+            if not isinstance(token_id, int):
+                raise TypeError("token IDs must be integers")
 
-    # Warm-up
-    _ = a @ b
-    torch.mps.synchronize()
+            if not 0 <= token_id <= 255:
+                raise ValueError(
+                    f"Invalid byte token ID: {token_id}"
+                )
 
-    start = time.perf_counter()
-
-    c = a @ b
-
-    # MPS execution is asynchronous, so synchronize before measuring.
-    torch.mps.synchronize()
-
-    elapsed = time.perf_counter() - start
-
-    print(f"Matrix multiplication completed in {elapsed:.4f} seconds")
-    print("Result shape:", tuple(c.shape))
-
-
-if __name__ == "__main__":
-    main()
+        return bytes(token_ids).decode("utf-8")
