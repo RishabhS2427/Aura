@@ -1,9 +1,10 @@
 import re
-from typing import Dict
+import unicodedata
+from typing import Dict, Optional
 
 
 WORD_PATTERN = re.compile(
-    r"[A-Za-z]+(?:'[A-Za-z]+)?|[^A-Za-z]+"
+    r"[A-Za-zÀ-ÿĀ-ž]+(?:'[A-Za-zÀ-ÿĀ-ž]+)?|[^A-Za-zÀ-ÿĀ-ž]+"
 )
 
 
@@ -11,8 +12,8 @@ class RomanizedNormalizerEngine:
     """
     Generic engine for normalizing Romanized language text.
 
-    Language-specific knowledge is supplied through
-    external mapping and alias data.
+    Language-specific knowledge is supplied through external
+    mapping and alias data.
     """
 
     def __init__(
@@ -20,7 +21,7 @@ class RomanizedNormalizerEngine:
         language_code: str,
         script: str,
         mapping: Dict[str, str],
-        aliases: Dict[str, str] = None,
+        aliases: Optional[Dict[str, str]] = None,
     ) -> None:
         if not isinstance(language_code, str):
             raise TypeError("language_code must be a string")
@@ -53,6 +54,29 @@ class RomanizedNormalizerEngine:
             for key, value in (aliases or {}).items()
         }
 
+    @staticmethod
+    def _normalize_romanized_word(word: str) -> str:
+        """
+        Normalize a Romanized word before dictionary lookup.
+
+        Examples:
+            KYA -> kya
+            kyā -> kya
+            KYÁ -> kya
+        """
+        normalized = unicodedata.normalize(
+            "NFKD",
+            word,
+        )
+
+        normalized = "".join(
+            character
+            for character in normalized
+            if not unicodedata.combining(character)
+        )
+
+        return normalized.lower()
+
     def normalize(self, text: str) -> str:
         if not isinstance(text, str):
             raise TypeError("text must be a string")
@@ -61,21 +85,22 @@ class RomanizedNormalizerEngine:
             return text
 
         parts = WORD_PATTERN.findall(text)
-
         result = []
 
         for part in parts:
-            if part.isalpha() and part.isascii():
-                normalized_word = part.lower()
+            if part.isalpha():
+                normalized_word = self._normalize_romanized_word(
+                    part
+                )
 
-                alias = self.aliases.get(
+                canonical_word = self.aliases.get(
                     normalized_word,
                     normalized_word,
                 )
 
                 result.append(
                     self.mapping.get(
-                        alias,
+                        canonical_word,
                         part,
                     )
                 )
@@ -83,3 +108,34 @@ class RomanizedNormalizerEngine:
                 result.append(part)
 
         return "".join(result)
+def normalize(self, text: str) -> str:
+    if not isinstance(text, str):
+        raise TypeError("text must be a string")
+
+    if not text:
+        return text
+
+    parts = WORD_PATTERN.findall(text)
+    result = []
+
+    for part in parts:
+        if part.isalpha():
+            normalized_word = self._normalize_romanized_word(
+                part
+            )
+
+            canonical_word = self.aliases.get(
+                normalized_word,
+                normalized_word,
+            )
+
+            result.append(
+                self.mapping.get(
+                    canonical_word,
+                    part,
+                )
+            )
+        else:
+            result.append(part)
+
+    return "".join(result)

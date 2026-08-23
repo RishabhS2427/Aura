@@ -164,3 +164,59 @@ def test_unknown_alias_is_preserved() -> None:
     )
 
     assert engine.normalize("foobar") == "foobar"
+
+def test_diacritic_variant_is_normalized() -> None:
+    engine = RomanizedNormalizerEngine(
+        language_code="hi",
+        script="Devanagari",
+        mapping={
+            "kya": "क्या",
+        },
+        aliases={
+            "kia": "kya",
+            "kiya": "kya",
+            "kyaa": "kya",
+        },
+    )
+
+    assert engine.normalize("kyā") == "क्या"
+
+
+def test_diacritic_variant_with_alias_is_normalized() -> None:
+    engine = RomanizedNormalizerEngine(
+        language_code="hi",
+        script="Devanagari",
+        mapping={
+            "kya": "क्या",
+        },
+        aliases={
+            "kia": "kya",
+        },
+    )
+
+    assert engine.normalize("kiā") == "क्या"
+
+
+def test_case_and_diacritic_normalization() -> None:
+    engine = RomanizedNormalizerEngine(
+        language_code="hi",
+        script="Devanagari",
+        mapping={
+            "kya": "क्या",
+        },
+    )
+
+    assert engine.normalize("KYĀ") == "क्या"
+
+def test_native_text_is_not_diacritic_normalized() -> None:
+    engine = RomanizedNormalizerEngine(
+        language_code="hi",
+        script="Devanagari",
+        mapping={
+            "kya": "क्या",
+        },
+    )
+
+    text = "क्या"
+
+    assert engine.normalize(text) == text
