@@ -85,7 +85,33 @@ class LanguageDataValidator:
         json_language = data.get("language")
         json_script = data.get("script")
         aliases = data.get("aliases", {})
+        normalization_rules = data.get(
+            "normalization_rules",
+            {}
+        )
 
+        if not isinstance(normalization_rules, dict):
+            raise ValueError(
+                "'normalization_rules' must be an object in {}".format(
+                    file_path
+                )
+            )
+
+        for rule_name, enabled in normalization_rules.items():
+            if not isinstance(rule_name, str):
+                raise ValueError(
+                    "Normalization rule names must be strings in {}".format(
+                        file_path
+                    )
+                )
+
+            if not isinstance(enabled, bool):
+                raise ValueError(
+                    "Normalization rule '{}' must be boolean in {}".format(
+                        rule_name,
+                        file_path,
+                    )
+                )
         if not isinstance(aliases, dict):
             raise ValueError(
                 "'aliases' must be an object in {}".format(

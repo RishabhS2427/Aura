@@ -26,7 +26,7 @@ def test_unknown_language_returns_none() -> None:
 def test_hindi_normalizer_works() -> None:
     loader = RomanizedMappingLoader()
 
-    mapping, aliases = loader.load(
+    mapping, aliases, normalization_rules = loader.load(
         "data/romanized/hi.json"
     )
 
@@ -35,6 +35,7 @@ def test_hindi_normalizer_works() -> None:
         script="Devanagari",
         mapping=mapping,
         aliases=aliases,
+        normalization_rules=normalization_rules,
     )
 
     assert normalizer.normalize("kya hai") == "क्या है"
@@ -80,7 +81,7 @@ def test_duplicate_language_registration_is_rejected() -> None:
 
     loader = RomanizedMappingLoader()
 
-    mapping, aliases = loader.load(
+    mapping, aliases, normalization_rules= loader.load(
         "data/romanized/hi.json"
     )
 
@@ -89,6 +90,7 @@ def test_duplicate_language_registration_is_rejected() -> None:
         script="Devanagari",
         mapping=mapping,
         aliases=aliases,
+        normalization_rules= normalization_rules
     )
 
     with pytest.raises(ValueError):

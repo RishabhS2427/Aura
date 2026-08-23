@@ -17,11 +17,12 @@ class RomanizedNormalizerEngine:
     """
 
     def __init__(
-        self,
-        language_code: str,
-        script: str,
-        mapping: Dict[str, str],
-        aliases: Optional[Dict[str, str]] = None,
+            self,
+            language_code: str,
+            script: str,
+            mapping: Dict[str, str],
+            aliases: Optional[Dict[str, str]] = None,
+            normalization_rules: Optional[Dict[str, bool]] = None,
     ) -> None:
         if not isinstance(language_code, str):
             raise TypeError("language_code must be a string")
@@ -44,6 +45,7 @@ class RomanizedNormalizerEngine:
         self.language_code = language_code.strip().lower()
         self.script = script.strip()
 
+
         self.mapping = {
             str(key).strip().lower(): str(value)
             for key, value in mapping.items()
@@ -53,6 +55,9 @@ class RomanizedNormalizerEngine:
             str(key).strip().lower(): str(value).strip().lower()
             for key, value in (aliases or {}).items()
         }
+        self.normalization_rules = (
+                normalization_rules or {}
+        )
 
     @staticmethod
     def _normalize_romanized_word(word: str) -> str:
@@ -108,34 +113,104 @@ class RomanizedNormalizerEngine:
                 result.append(part)
 
         return "".join(result)
-def normalize(self, text: str) -> str:
-    if not isinstance(text, str):
-        raise TypeError("text must be a string")
 
-    if not text:
-        return text
+    def normalize(self, text: str) -> str:
+        if not isinstance(text, str):
+            raise TypeError("text must be a string")
 
-    parts = WORD_PATTERN.findall(text)
-    result = []
+        if not text:
+            return text
 
-    for part in parts:
-        if part.isalpha():
-            normalized_word = self._normalize_romanized_word(
-                part
-            )
+        parts = WORD_PATTERN.findall(text)
+        result = []
 
-            canonical_word = self.aliases.get(
-                normalized_word,
-                normalized_word,
-            )
-
-            result.append(
-                self.mapping.get(
-                    canonical_word,
-                    part,
+        for part in parts:
+            if part.isalpha():
+                normalized_word = (
+                    self._normalize_romanized_word(part)
                 )
-            )
-        else:
-            result.append(part)
 
-    return "".join(result)
+                normalized_word = (
+                    self._apply_normalization_rules(
+                        normalized_word
+                    )
+                )
+
+                canonical_word = self._resolve_alias(
+                    normalized_word
+                )
+
+                result.append(
+                    self.mapping.get(
+                        canonical_word,
+                        part,
+                    )
+                )
+            else:
+                result.append(part)
+
+        return "".join(result)
+
+    def _resolve_alias(self, word: str) -> str:
+        """
+        Resolve an alias chain until the canonical word is reached.
+        """
+        current = word
+        visited = set()
+
+        while current in self.aliases:
+            if current in visited:
+                raise ValueError(
+                    "Alias cycle detected for language '{}': {}".format(
+                        self.language_code,
+                        current,
+                    )
+                )
+
+            visited.add(current)
+            current = self.aliases[current]
+
+        return current
+
+    def _apply_normalization_rules(
+            self,
+            word: str,
+    ) -> str:
+        result = word
+
+        if self.normalization_rules.get(
+                "collapse_repeated_vowels",
+                False,
+        ):
+            result = self._collapse_repeated_vowels(result)
+
+        return result
+
+    @staticmethod
+    def _collapse_repeated_vowels(
+            word: str,
+    ) -> str:
+        vowels = {
+            "a",
+            "e",
+            "i",
+            "o",
+            "u",
+        }
+
+        result = []
+        previous = None
+
+        for character in word:
+            if (
+                    character in vowels
+                    and character == previous
+            ):
+                continue
+
+            result.append(character)
+            previous = character
+
+        return "".join(result)
+
+

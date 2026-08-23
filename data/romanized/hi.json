@@ -40,5 +40,8 @@
     "kia": "kya",
     "kiya": "kya",
     "kyaa": "kya"
+  },
+  "normalization_rules": {
+    "collapse_repeated_vowels": true
   }
 }

@@ -1,5 +1,6 @@
 import pytest
 
+from language.romanized.mapping_loader import RomanizedMappingLoader
 from language.romanized.romanized_engine import (
     RomanizedNormalizerEngine,
 )
@@ -220,3 +221,130 @@ def test_native_text_is_not_diacritic_normalized() -> None:
     text = "क्या"
 
     assert engine.normalize(text) == text
+
+def test_alias_chain_is_resolved() -> None:
+    engine = RomanizedNormalizerEngine(
+        language_code="hi",
+        script="Devanagari",
+        mapping={
+            "kya": "क्या",
+        },
+        aliases={
+            "kyaa": "kiya",
+            "kiya": "kya",
+        },
+    )
+
+    assert engine.normalize("kyaa") == "क्या"
+
+
+def test_alias_cycle_is_rejected() -> None:
+    engine = RomanizedNormalizerEngine(
+        language_code="hi",
+        script="Devanagari",
+        mapping={
+            "kya": "क्या",
+        },
+        aliases={
+            "kya": "kia",
+            "kia": "kya",
+        },
+    )
+
+    with pytest.raises(ValueError):
+        engine.normalize("kya")
+
+def test_canonical_word_does_not_require_alias() -> None:
+    engine = RomanizedNormalizerEngine(
+        language_code="hi",
+        script="Devanagari",
+        mapping={
+            "kya": "क्या",
+        },
+        aliases={},
+    )
+
+    assert engine.normalize("kya") == "क्या"
+
+def test_repeated_vowels_are_collapsed() -> None:
+    engine = RomanizedNormalizerEngine(
+        language_code="hi",
+        script="Devanagari",
+        mapping={
+            "kya": "क्या",
+        },
+        normalization_rules={
+            "collapse_repeated_vowels": True,
+        },
+    )
+
+    assert engine.normalize("kyaa") == "क्या"
+
+def test_multiple_repeated_vowels_are_collapsed() -> None:
+    engine = RomanizedNormalizerEngine(
+        language_code="hi",
+        script="Devanagari",
+        mapping={
+            "ka": "का",
+        },
+        normalization_rules={
+            "collapse_repeated_vowels": True,
+        },
+    )
+
+    assert engine.normalize("kaaa") == "का"
+
+def test_repeated_vowel_rule_can_be_disabled() -> None:
+    engine = RomanizedNormalizerEngine(
+        language_code="hi",
+        script="Devanagari",
+        mapping={
+            "kyaa": "क्याआ",
+        },
+        normalization_rules={
+            "collapse_repeated_vowels": False,
+        },
+    )
+
+    assert engine.normalize("kyaa") == "क्याआ"
+
+def test_consonants_are_not_collapsed() -> None:
+    engine = RomanizedNormalizerEngine(
+        language_code="hi",
+        script="Devanagari",
+        mapping={
+            "kya": "क्या",
+        },
+        normalization_rules={
+            "collapse_repeated_vowels": True,
+        },
+    )
+
+    assert engine.normalize("kya") == "क्या"
+
+def test_consonants_are_not_collapsed() -> None:
+    engine = RomanizedNormalizerEngine(
+        language_code="hi",
+        script="Devanagari",
+        mapping={
+            "kya": "क्या",
+        },
+        normalization_rules={
+            "collapse_repeated_vowels": True,
+        },
+    )
+
+    assert engine.normalize("kya") == "क्या"
+
+def test_load_hindi_normalization_rules() -> None:
+    loader = RomanizedMappingLoader()
+
+    mappings, aliases, rules = loader.load(
+        "data/romanized/hi.json"
+    )
+    print("MAPPINGS:", mappings)
+    print("ALIASES:", aliases)
+    print("NORMALIZATION RULES:", rules)
+    assert mappings["kya"] == "क्या"
+    assert aliases["kia"] == "kya"
+    assert rules["collapse_repeated_vowels"] is True

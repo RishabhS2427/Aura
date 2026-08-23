@@ -9,9 +9,13 @@ class RomanizedMappingLoader:
     """
 
     def load(
-        self,
-        file_path: str,
-    ) -> Tuple[Dict[str, str], Dict[str, str]]:
+            self,
+            file_path: str,
+    ) -> Tuple[
+        Dict[str, str],
+        Dict[str, str],
+        Dict[str, bool],
+    ]:
         path = Path(file_path)
 
         if not path.is_file():
@@ -29,13 +33,17 @@ class RomanizedMappingLoader:
 
         mappings = data["mappings"]
         aliases = data.get("aliases", {})
-
+        normalization_rules = data.get("normalization_rules", {})
         if not isinstance(mappings, dict):
             raise ValueError(
                 "'mappings' must be an object."
             )
 
         if not isinstance(aliases, dict):
+            raise ValueError(
+                "'aliases' must be an object."
+            )
+        if not isinstance(normalization_rules, dict):
             raise ValueError(
                 "'aliases' must be an object."
             )
@@ -48,6 +56,10 @@ class RomanizedMappingLoader:
             {
                 str(key).strip().lower(): str(value)
                 for key, value in aliases.items()
+            },
+            {
+                str(key).strip(): bool(value)
+                for key, value in normalization_rules.items()
             },
         )
 
