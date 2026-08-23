@@ -77,8 +77,6 @@ def test_marathi_mapping_is_loaded_from_data() -> None:
     assert result == "काय आहे"
 
 
-
-
 def test_hindi_mapping_contains_expected_word() -> None:
     normalizer = HindiRomanizedNormalizer()
 

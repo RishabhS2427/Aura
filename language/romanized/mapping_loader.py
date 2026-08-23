@@ -25,10 +25,7 @@ class RomanizedMappingLoader:
         ) as file:
             data = json.load(file)
 
-        if "mappings" not in data:
-            raise ValueError(
-                "Mapping file must contain 'mappings'."
-            )
+        self._validate_metadata(data)
 
         mappings = data["mappings"]
 
@@ -41,3 +38,27 @@ class RomanizedMappingLoader:
             str(key).lower(): str(value)
             for key, value in mappings.items()
         }
+
+    @staticmethod
+    def _validate_metadata(data: dict) -> None:
+        required_fields = [
+            "language",
+            "script",
+            "mappings",
+        ]
+
+        for field in required_fields:
+            if field not in data:
+                raise ValueError(
+                    "Mapping file is missing '{}'.".format(field)
+                )
+
+        if not isinstance(data["language"], str):
+            raise ValueError(
+                "'language' must be a string."
+            )
+
+        if not isinstance(data["script"], str):
+            raise ValueError(
+                "'script' must be a string."
+            )
