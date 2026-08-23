@@ -2,43 +2,7 @@ import re
 from typing import Dict
 
 from language.romanized.base import RomanizedNormalizer
-
-
-MARATHI_ROMANIZED_MAP: Dict[str, str] = {
-    "kay": "काय",
-    "kaay": "काय",
-    "ahe": "आहे",
-    "aahe": "आहे",
-    "ahet": "आहेत",
-    "mi": "मी",
-    "me": "मी",
-    "tu": "तू",
-    "tumhi": "तुम्ही",
-    "apan": "आपण",
-    "aamhi": "आम्ही",
-    "mala": "मला",
-    "majha": "माझा",
-    "majhi": "माझी",
-    "majhe": "माझे",
-    "kuthe": "कुठे",
-    "kadhi": "कधी",
-    "ka": "का",
-    "kase": "कसे",
-    "kashi": "कशी",
-    "kar": "कर",
-    "kara": "करा",
-    "karat": "करत",
-    "ahe": "आहे",
-    "sanga": "सांगा",
-    "saanga": "सांगा",
-    "bgha": "बघा",
-    "bagha": "बघा",
-    "mhanje": "म्हणजे",
-    "mhanun": "म्हणून",
-    "aaj": "आज",
-    "udya": "उद्या",
-    "kal": "काल",
-}
+from language.romanized.mapping_loader import RomanizedMappingLoader
 
 
 WORD_PATTERN = re.compile(
@@ -47,6 +11,13 @@ WORD_PATTERN = re.compile(
 
 
 class MarathiRomanizedNormalizer(RomanizedNormalizer):
+    def __init__(self) -> None:
+        loader = RomanizedMappingLoader()
+
+        self.mapping: Dict[str, str] = loader.load(
+            "data/romanized/mr.json"
+        )
+
     @property
     def language_code(self) -> str:
         return "mr"
@@ -59,7 +30,7 @@ class MarathiRomanizedNormalizer(RomanizedNormalizer):
         for part in parts:
             if part.isalpha() and part.isascii():
                 result.append(
-                    MARATHI_ROMANIZED_MAP.get(
+                    self.mapping.get(
                         part.lower(),
                         part,
                     )

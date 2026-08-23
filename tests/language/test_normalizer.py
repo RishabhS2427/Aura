@@ -1,5 +1,6 @@
 from language.normalizer import normalize_romanized
-
+from language.romanized.hindi import HindiRomanizedNormalizer
+from language.romanized.marathi import MarathiRomanizedNormalizer
 
 def test_hindi_kya() -> None:
     result = normalize_romanized(
@@ -57,3 +58,34 @@ def test_native_hindi_is_preserved() -> None:
     )
 
     assert result == text
+
+def test_hindi_mapping_is_loaded_from_data() -> None:
+    result = normalize_romanized(
+        text="kya hai",
+        language="hi",
+    )
+
+    assert result == "क्या है"
+
+
+def test_marathi_mapping_is_loaded_from_data() -> None:
+    result = normalize_romanized(
+        text="kay ahe",
+        language="mr",
+    )
+
+    assert result == "काय आहे"
+
+
+
+
+def test_hindi_mapping_contains_expected_word() -> None:
+    normalizer = HindiRomanizedNormalizer()
+
+    assert normalizer.mapping["kya"] == "क्या"
+
+
+def test_marathi_mapping_contains_expected_word() -> None:
+    normalizer = MarathiRomanizedNormalizer()
+
+    assert normalizer.mapping["kay"] == "काय"

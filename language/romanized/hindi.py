@@ -2,45 +2,7 @@ import re
 from typing import Dict
 
 from language.romanized.base import RomanizedNormalizer
-
-
-HINDI_ROMANIZED_MAP: Dict[str, str] = {
-    "kya": "क्या",
-    "hai": "है",
-    "hain": "हैं",
-    "ka": "का",
-    "ki": "की",
-    "ke": "के",
-    "kar": "कर",
-    "karo": "करो",
-    "raha": "रहा",
-    "rahe": "रहे",
-    "rahi": "रही",
-    "ho": "हो",
-    "aap": "आप",
-    "tum": "तुम",
-    "main": "मैं",
-    "mai": "मैं",
-    "hum": "हम",
-    "mera": "मेरा",
-    "meri": "मेरी",
-    "mere": "मेरे",
-    "mujhe": "मुझे",
-    "kaise": "कैसे",
-    "kyun": "क्यों",
-    "kahan": "कहाँ",
-    "kab": "कब",
-    "kal": "कल",
-    "aaj": "आज",
-    "ja": "जा",
-    "jane": "जाने",
-    "jana": "जाना",
-    "bolo": "बोलो",
-    "batao": "बताओ",
-    "samjho": "समझो",
-    "samjha": "समझा",
-    "samajh": "समझ",
-}
+from language.romanized.mapping_loader import RomanizedMappingLoader
 
 
 WORD_PATTERN = re.compile(
@@ -49,6 +11,13 @@ WORD_PATTERN = re.compile(
 
 
 class HindiRomanizedNormalizer(RomanizedNormalizer):
+    def __init__(self) -> None:
+        loader = RomanizedMappingLoader()
+
+        self.mapping: Dict[str, str] = loader.load(
+            "data/romanized/hi.json"
+        )
+
     @property
     def language_code(self) -> str:
         return "hi"
@@ -61,7 +30,7 @@ class HindiRomanizedNormalizer(RomanizedNormalizer):
         for part in parts:
             if part.isalpha() and part.isascii():
                 result.append(
-                    HINDI_ROMANIZED_MAP.get(
+                    self.mapping.get(
                         part.lower(),
                         part,
                     )
