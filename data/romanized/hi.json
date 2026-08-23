@@ -35,5 +35,10 @@
     "bolo": "बोलो",
     "batao": "बताओ",
     "samajh": "समझ"
+  },
+  "aliases": {
+    "kia": "kya",
+    "kiya": "kya",
+    "kyaa": "kya"
   }
 }

@@ -84,6 +84,14 @@ class LanguageDataValidator:
 
         json_language = data.get("language")
         json_script = data.get("script")
+        aliases = data.get("aliases", {})
+
+        if not isinstance(aliases, dict):
+            raise ValueError(
+                "'aliases' must be an object in {}".format(
+                    file_path
+                )
+            )
 
         if json_language != language.code:
             raise ValueError(

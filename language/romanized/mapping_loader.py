@@ -1,17 +1,17 @@
 import json
 from pathlib import Path
-from typing import Dict
+from typing import Dict, Tuple
 
 
 class RomanizedMappingLoader:
     """
-    Loads Romanized-language mappings from JSON files.
+    Loads Romanized language data from JSON files.
     """
-    
+
     def load(
         self,
         file_path: str,
-    ) -> Dict[str, str]:
+    ) -> Tuple[Dict[str, str], Dict[str, str]]:
         path = Path(file_path)
 
         if not path.is_file():
@@ -28,16 +28,28 @@ class RomanizedMappingLoader:
         self._validate_metadata(data)
 
         mappings = data["mappings"]
+        aliases = data.get("aliases", {})
 
         if not isinstance(mappings, dict):
             raise ValueError(
                 "'mappings' must be an object."
             )
 
-        return {
-            str(key).lower(): str(value)
-            for key, value in mappings.items()
-        }
+        if not isinstance(aliases, dict):
+            raise ValueError(
+                "'aliases' must be an object."
+            )
+
+        return (
+            {
+                str(key).strip().lower(): str(value)
+                for key, value in mappings.items()
+            },
+            {
+                str(key).strip().lower(): str(value)
+                for key, value in aliases.items()
+            },
+        )
 
     @staticmethod
     def _validate_metadata(data: dict) -> None:

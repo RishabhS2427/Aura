@@ -1,7 +1,6 @@
 import pytest
 
 from language.normalizer import normalize_romanized
-from language.romanized.hindi import HindiRomanizedNormalizer
 from language.romanized.registry import (
     RomanizedNormalizerRegistry,
 )
@@ -25,7 +24,18 @@ def test_unknown_language_returns_none() -> None:
 
 
 def test_hindi_normalizer_works() -> None:
-    normalizer = HindiRomanizedNormalizer()
+    loader = RomanizedMappingLoader()
+
+    mapping, aliases = loader.load(
+        "data/romanized/hi.json"
+    )
+
+    normalizer = RomanizedNormalizerEngine(
+        language_code="hi",
+        script="Devanagari",
+        mapping=mapping,
+        aliases=aliases,
+    )
 
     assert normalizer.normalize("kya hai") == "क्या है"
 
@@ -49,13 +59,37 @@ def test_supported_languages() -> None:
     registry = RomanizedNormalizerRegistry()
 
     languages = registry.supported_languages()
+    assert len(languages) == 23
+    assert "hi" in languages
+    assert "mr" in languages
+    assert "ta" in languages
+    assert "en-in" in languages
 
-    assert languages == ["hi", "mr"]
+
+
+from language.romanized.mapping_loader import (
+    RomanizedMappingLoader,
+)
+from language.romanized.romanized_engine import (
+    RomanizedNormalizerEngine,
+)
+
 
 def test_duplicate_language_registration_is_rejected() -> None:
     registry = RomanizedNormalizerRegistry()
 
+    loader = RomanizedMappingLoader()
+
+    mapping, aliases = loader.load(
+        "data/romanized/hi.json"
+    )
+
+    hindi_engine = RomanizedNormalizerEngine(
+        language_code="hi",
+        script="Devanagari",
+        mapping=mapping,
+        aliases=aliases,
+    )
+
     with pytest.raises(ValueError):
-        registry.register(
-            HindiRomanizedNormalizer()
-        )
+        registry.register(hindi_engine)

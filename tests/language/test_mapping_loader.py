@@ -20,6 +20,7 @@ def test_load_marathi_mapping() -> None:
     assert mappings["kay"] == "काय"
     assert mappings["ahe"] == "आहे"
 
+
 import json
 from pathlib import Path
 
@@ -33,7 +34,7 @@ from language.romanized.mapping_loader import (
 def test_load_hindi_mapping() -> None:
     loader = RomanizedMappingLoader()
 
-    mappings = loader.load(
+    mappings, aliases = loader.load(
         "data/romanized/hi.json"
     )
 
@@ -44,7 +45,7 @@ def test_load_hindi_mapping() -> None:
 def test_load_marathi_mapping() -> None:
     loader = RomanizedMappingLoader()
 
-    mappings = loader.load(
+    mappings, aliases = loader.load(
         "data/romanized/mr.json"
     )
 

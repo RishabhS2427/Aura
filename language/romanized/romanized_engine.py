@@ -9,10 +9,10 @@ WORD_PATTERN = re.compile(
 
 class RomanizedNormalizerEngine:
     """
-    Generic Romanized-language normalization engine.
+    Generic engine for normalizing Romanized language text.
 
     Language-specific knowledge is supplied through
-    external mapping data.
+    external mapping and alias data.
     """
 
     def __init__(
@@ -20,6 +20,7 @@ class RomanizedNormalizerEngine:
         language_code: str,
         script: str,
         mapping: Dict[str, str],
+        aliases: Dict[str, str] = None,
     ) -> None:
         if not isinstance(language_code, str):
             raise TypeError("language_code must be a string")
@@ -29,6 +30,9 @@ class RomanizedNormalizerEngine:
 
         if not isinstance(mapping, dict):
             raise TypeError("mapping must be a dictionary")
+
+        if aliases is not None and not isinstance(aliases, dict):
+            raise TypeError("aliases must be a dictionary")
 
         if not language_code.strip():
             raise ValueError("language_code cannot be empty.")
@@ -44,12 +48,12 @@ class RomanizedNormalizerEngine:
             for key, value in mapping.items()
         }
 
-    def normalize(self, text: str) -> str:
-        """
-        Normalize Romanized text using the supplied mapping.
+        self.aliases = {
+            str(key).strip().lower(): str(value).strip().lower()
+            for key, value in (aliases or {}).items()
+        }
 
-        Unknown words and non-ASCII content are preserved.
-        """
+    def normalize(self, text: str) -> str:
         if not isinstance(text, str):
             raise TypeError("text must be a string")
 
@@ -62,9 +66,16 @@ class RomanizedNormalizerEngine:
 
         for part in parts:
             if part.isalpha() and part.isascii():
+                normalized_word = part.lower()
+
+                alias = self.aliases.get(
+                    normalized_word,
+                    normalized_word,
+                )
+
                 result.append(
                     self.mapping.get(
-                        part.lower(),
+                        alias,
                         part,
                     )
                 )

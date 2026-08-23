@@ -113,3 +113,54 @@ def test_invalid_mapping_type() -> None:
             script="Devanagari",
             mapping=[],
         )
+
+def test_alias_is_normalized() -> None:
+    engine = RomanizedNormalizerEngine(
+        language_code="hi",
+        script="Devanagari",
+        mapping={
+            "kya": "क्या",
+        },
+        aliases={
+            "kia": "kya",
+            "kiya": "kya",
+            "kyaa": "kya",
+        },
+    )
+
+    assert engine.normalize("kya") == "क्या"
+    assert engine.normalize("kia") == "क्या"
+    assert engine.normalize("kiya") == "क्या"
+    assert engine.normalize("kyaa") == "क्या"
+
+def test_alias_with_hinglish() -> None:
+    engine = RomanizedNormalizerEngine(
+        language_code="hi",
+        script="Devanagari",
+        mapping={
+            "kya": "क्या",
+        },
+        aliases={
+            "kia": "kya",
+        },
+    )
+
+    result = engine.normalize(
+        "kia Android build?"
+    )
+
+    assert result == "क्या Android build?"
+
+def test_unknown_alias_is_preserved() -> None:
+    engine = RomanizedNormalizerEngine(
+        language_code="hi",
+        script="Devanagari",
+        mapping={
+            "kya": "क्या",
+        },
+        aliases={
+            "kia": "kya",
+        },
+    )
+
+    assert engine.normalize("foobar") == "foobar"
