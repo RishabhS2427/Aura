@@ -45,3 +45,14 @@ def test_special_tokens() -> None:
     assert vocabulary.get_id(Vocabulary.BOS_TOKEN) == 256
     assert vocabulary.get_id(Vocabulary.EOS_TOKEN) == 257
     assert vocabulary.get_id(Vocabulary.PAD_TOKEN) == 258
+
+def test_add_merged_token() -> None:
+    vocabulary = Vocabulary()
+
+    vocabulary.add_merged_token(
+        first_token_id=72,
+        second_token_id=101,
+        new_token_id=259,
+    )
+
+    assert vocabulary.get_token(259) == b"He"

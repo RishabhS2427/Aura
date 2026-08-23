@@ -1,7 +1,7 @@
 class Vocabulary:
     """
     Maps tokenizer tokens to integer IDs
-    and integer IDs back to tokens.
+    and integer IDs back to token byte sequences.
     """
 
     BYTE_VOCAB_SIZE = 256
@@ -23,7 +23,7 @@ class Vocabulary:
             self.add_token(bytes([value]))
 
     def _initialize_special_tokens(self) -> None:
-        """Add tokens used by the model itself."""
+        """Add special tokens used by the model."""
         self.add_token(self.BOS_TOKEN)
         self.add_token(self.EOS_TOKEN)
         self.add_token(self.PAD_TOKEN)
@@ -49,3 +49,21 @@ class Vocabulary:
     @property
     def size(self) -> int:
         return len(self.token_to_id)
+
+    def add_merged_token(
+        self,
+        first_token_id: int,
+        second_token_id: int,
+        new_token_id: int,
+    ) -> None:
+        """
+        Create a new token by concatenating the bytes
+        represented by two existing tokens.
+        """
+        first_token = self.get_token(first_token_id)
+        second_token = self.get_token(second_token_id)
+
+        merged_token = first_token + second_token
+
+        self.token_to_id[merged_token] = new_token_id
+        self.id_to_token[new_token_id] = merged_token
