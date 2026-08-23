@@ -114,7 +114,7 @@ INDIAN_LANGUAGES: List[LanguageDefinition] = [
 LanguageDefinition(
     name="English",
     code="en-in",
-    scripts=["Latin"],
+    scripts=["English"],
     ),
 ]
 
