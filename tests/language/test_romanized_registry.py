@@ -1,3 +1,5 @@
+import pytest
+
 from language.normalizer import normalize_romanized
 from language.romanized.hindi import HindiRomanizedNormalizer
 from language.romanized.registry import (
@@ -42,3 +44,18 @@ def test_public_marathi_normalizer() -> None:
     )
 
     assert result == "काय आहे"
+
+def test_supported_languages() -> None:
+    registry = RomanizedNormalizerRegistry()
+
+    languages = registry.supported_languages()
+
+    assert languages == ["hi", "mr"]
+
+def test_duplicate_language_registration_is_rejected() -> None:
+    registry = RomanizedNormalizerRegistry()
+
+    with pytest.raises(ValueError):
+        registry.register(
+            HindiRomanizedNormalizer()
+        )
