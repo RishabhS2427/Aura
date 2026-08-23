@@ -1,46 +1,125 @@
-from dataclasses import dataclass
+from data.language import LanguageDefinition
 from typing import Dict, List
-
-
-@dataclass(frozen=True)
-class IndianLanguage:
-    """
-    Describes an Indian language used by AURA's tokenizer pipeline.
-    """
-
-    name: str
-    code: str
-    script: str
-
-
-INDIAN_LANGUAGES: List[IndianLanguage] = [
-    IndianLanguage("Assamese", "as", "Assamese"),
-    IndianLanguage("Bengali", "bn", "Bengali"),
-    IndianLanguage("Bodo", "brx", "Devanagari"),
-    IndianLanguage("Dogri", "doi", "Devanagari"),
-    IndianLanguage("Gujarati", "gu", "Gujarati"),
-    IndianLanguage("Hindi", "hi", "Devanagari"),
-    IndianLanguage("Kannada", "kn", "Kannada"),
-    IndianLanguage("Kashmiri", "ks", "Perso-Arabic/Devanagari"),
-    IndianLanguage("Konkani", "kok", "Devanagari"),
-    IndianLanguage("Malayalam", "ml", "Malayalam"),
-    IndianLanguage("Manipuri", "mni", "Meitei"),
-    IndianLanguage("Marathi", "mr", "Devanagari"),
-    IndianLanguage("Maithili", "mai", "Devanagari"),
-    IndianLanguage("Nepali", "ne", "Devanagari"),
-    IndianLanguage("Odia", "or", "Odia"),
-    IndianLanguage("Punjabi", "pa", "Gurmukhi"),
-    IndianLanguage("Sanskrit", "sa", "Devanagari"),
-    IndianLanguage("Santali", "sat", "Ol Chiki"),
-    IndianLanguage("Sindhi", "sd", "Perso-Arabic/Devanagari"),
-    IndianLanguage("Tamil", "ta", "Tamil"),
-    IndianLanguage("Telugu", "te", "Telugu"),
-    IndianLanguage("Urdu", "ur", "Perso-Arabic"),
-    IndianLanguage("English-IN", "EN-IN", "English-india"),
+INDIAN_LANGUAGES: List[LanguageDefinition] = [
+    LanguageDefinition(
+        name="Assamese",
+        code="as",
+        scripts=["Assamese"],
+    ),
+    LanguageDefinition(
+        name="Bengali",
+        code="bn",
+        scripts=["Bengali"],
+    ),
+    LanguageDefinition(
+        name="Bodo",
+        code="brx",
+        scripts=["Devanagari"],
+    ),
+    LanguageDefinition(
+        name="Dogri",
+        code="doi",
+        scripts=["Devanagari"],
+    ),
+    LanguageDefinition(
+        name="Gujarati",
+        code="gu",
+        scripts=["Gujarati"],
+    ),
+    LanguageDefinition(
+        name="Hindi",
+        code="hi",
+        scripts=["Devanagari"],
+    ),
+    LanguageDefinition(
+        name="Kannada",
+        code="kn",
+        scripts=["Kannada"],
+    ),
+    LanguageDefinition(
+        name="Kashmiri",
+        code="ks",
+        scripts=["Perso-Arabic", "Devanagari"],
+    ),
+    LanguageDefinition(
+        name="Konkani",
+        code="kok",
+        scripts=["Devanagari"],
+    ),
+    LanguageDefinition(
+        name="Malayalam",
+        code="ml",
+        scripts=["Malayalam"],
+    ),
+    LanguageDefinition(
+        name="Manipuri",
+        code="mni",
+        scripts=["Meitei"],
+    ),
+    LanguageDefinition(
+        name="Marathi",
+        code="mr",
+        scripts=["Devanagari"],
+    ),
+    LanguageDefinition(
+        name="Maithili",
+        code="mai",
+        scripts=["Devanagari"],
+    ),
+    LanguageDefinition(
+        name="Nepali",
+        code="ne",
+        scripts=["Devanagari"],
+    ),
+    LanguageDefinition(
+        name="Odia",
+        code="or",
+        scripts=["Odia"],
+    ),
+    LanguageDefinition(
+        name="Punjabi",
+        code="pa",
+        scripts=["Gurmukhi"],
+    ),
+    LanguageDefinition(
+        name="Sanskrit",
+        code="sa",
+        scripts=["Devanagari"],
+    ),
+    LanguageDefinition(
+        name="Santali",
+        code="sat",
+        scripts=["Ol Chiki"],
+    ),
+    LanguageDefinition(
+        name="Sindhi",
+        code="sd",
+        scripts=["Perso-Arabic", "Devanagari"],
+    ),
+    LanguageDefinition(
+        name="Tamil",
+        code="ta",
+        scripts=["Tamil"],
+    ),
+    LanguageDefinition(
+        name="Telugu",
+        code="te",
+        scripts=["Telugu"],
+    ),
+    LanguageDefinition(
+        name="Urdu",
+        code="ur",
+        scripts=["Perso-Arabic"],
+    ),
+LanguageDefinition(
+    name="English",
+    code="en-in",
+    scripts=["Latin"],
+    ),
 ]
 
 
-LANGUAGE_BY_CODE: Dict[str, IndianLanguage] = {
+LANGUAGE_BY_CODE: Dict[str, LanguageDefinition] = {
     language.code: language
     for language in INDIAN_LANGUAGES
 }

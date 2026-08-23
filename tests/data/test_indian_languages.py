@@ -30,18 +30,21 @@ def test_hindi_exists() -> None:
     hindi = LANGUAGE_BY_CODE["hi"]
 
     assert hindi.name == "Hindi"
-    assert hindi.script == "Devanagari"
+    assert hindi.code == "hi"
+    assert "Devanagari" in hindi.scripts
 
 
 def test_marathi_exists() -> None:
     marathi = LANGUAGE_BY_CODE["mr"]
 
     assert marathi.name == "Marathi"
-    assert marathi.script == "Devanagari"
+    assert marathi.code == "mr"
+    assert "Devanagari" in marathi.scripts
 
 
 def test_tamil_exists() -> None:
     tamil = LANGUAGE_BY_CODE["ta"]
 
     assert tamil.name == "Tamil"
-    assert tamil.script == "Tamil"
+    assert tamil.code == "ta"
+    assert "Tamil" in tamil.scripts

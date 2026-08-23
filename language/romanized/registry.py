@@ -1,37 +1,78 @@
+import json
+from pathlib import Path
 from typing import Dict, List, Optional
 
-from language.romanized.base import RomanizedNormalizer
-from language.romanized.hindi import HindiRomanizedNormalizer
-from language.romanized.marathi import MarathiRomanizedNormalizer
+from language.romanized.mapping_loader import (
+    RomanizedMappingLoader,
+)
+
+from language.romanized.romanized_engine import RomanizedNormalizerEngine
 
 
 class RomanizedNormalizerRegistry:
     """
-    Registry of all available Romanized-language normalizers.
+    Loads Romanized-language normalizers from language
+    mapping files.
     """
 
-    def __init__(self) -> None:
-        self._normalizers: Dict[str, RomanizedNormalizer] = {}
+    def __init__(
+        self,
+        mapping_directory: str = "data/romanized",
+    ) -> None:
+        self._normalizers: Dict[
+            str,
+            RomanizedNormalizerEngine,
+        ] = {}
 
-        self._register_default_normalizers()
+        self._mapping_directory = Path(
+            mapping_directory
+        )
 
-    def _register_default_normalizers(self) -> None:
-        """
-        Register all built-in normalizers.
-        """
-        normalizers: List[RomanizedNormalizer] = [
-            HindiRomanizedNormalizer(),
-            MarathiRomanizedNormalizer(),
-        ]
+        self._load_languages()
 
-        for normalizer in normalizers:
-            self.register(normalizer)
+    def _load_languages(self) -> None:
+        if not self._mapping_directory.is_dir():
+            raise FileNotFoundError(
+                "Romanized mapping directory not found: {}".format(
+                    self._mapping_directory
+                )
+            )
+
+        for file_path in sorted(
+            self._mapping_directory.glob("*.json")
+        ):
+            self._register_from_file(file_path)
+
+    def _register_from_file(
+        self,
+        file_path: Path,
+    ) -> None:
+        with file_path.open(
+            "r",
+            encoding="utf-8",
+        ) as file:
+            data = json.load(file)
+
+        language_code = data["language"]
+        script = data["script"]
+
+        mapping = RomanizedMappingLoader().load(
+            str(file_path)
+        )
+
+        self.register(
+            RomanizedNormalizerEngine(
+                language_code=language_code,
+                script=script,
+                mapping=mapping,
+            )
+        )
 
     def register(
         self,
-        normalizer: RomanizedNormalizer,
+        normalizer: RomanizedNormalizerEngine,
     ) -> None:
-        language_code = normalizer.language_code.lower()
+        language_code = normalizer.language_code
 
         if language_code in self._normalizers:
             raise ValueError(
@@ -44,13 +85,12 @@ class RomanizedNormalizerRegistry:
     def get(
         self,
         language_code: str,
-    ) -> Optional[RomanizedNormalizer]:
+    ) -> Optional[RomanizedNormalizerEngine]:
         return self._normalizers.get(
-            language_code.lower()
+            language_code.strip().lower()
         )
 
     def supported_languages(self) -> List[str]:
-        """
-        Return all registered language codes.
-        """
-        return sorted(self._normalizers.keys())
+        return sorted(
+            self._normalizers.keys()
+        )

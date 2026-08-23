@@ -7,7 +7,7 @@ class RomanizedMappingLoader:
     """
     Loads Romanized-language mappings from JSON files.
     """
-
+    
     def load(
         self,
         file_path: str,
