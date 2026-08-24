@@ -46,7 +46,7 @@ def test_load_hindi_mapping() -> None:
 def test_load_marathi_mapping() -> None:
     loader = RomanizedMappingLoader()
 
-    mappings, aliases, normalization_rules = loader.load(
+    mappings, aliases, normalization_rules,phonetic_rules = loader.load(
         "data/romanized/mr.json"
     )
 
