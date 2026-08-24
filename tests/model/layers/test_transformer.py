@@ -301,3 +301,91 @@ def test_attention_head_dimensions() -> None:
         attention.n_heads * attention.head_dim
         == config.d_model
     )
+
+def test_feed_forward_rejects_invalid_rank() -> None:
+    config = create_config()
+
+    feed_forward = FeedForward(config)
+
+    invalid_input = torch.randn(
+        2,
+        config.d_model,
+    )
+
+    with pytest.raises(ValueError):
+        feed_forward(invalid_input)
+
+def test_feed_forward_rejects_invalid_embedding_dimension() -> None:
+    config = create_config()
+
+    feed_forward = FeedForward(config)
+
+    invalid_input = torch.randn(
+        2,
+        8,
+        config.d_model + 1,
+    )
+
+    with pytest.raises(ValueError):
+        feed_forward(invalid_input)
+
+def test_feed_forward_dimensions() -> None:
+    config = create_config()
+
+    feed_forward = FeedForward(config)
+
+    first_layer = feed_forward.network[0]
+    second_layer = feed_forward.network[2]
+
+    assert first_layer.in_features == config.d_model
+    assert first_layer.out_features == config.ff_dim
+
+    assert second_layer.in_features == config.ff_dim
+    assert second_layer.out_features == config.d_model
+
+def test_feed_forward_backpropagates() -> None:
+    config = create_config()
+
+    feed_forward = FeedForward(config)
+
+    x = torch.randn(
+        2,
+        8,
+        config.d_model,
+        requires_grad=True,
+    )
+
+    output = feed_forward(x)
+
+    loss = output.mean()
+
+    loss.backward()
+
+    assert x.grad is not None
+    assert feed_forward.network[0].weight.grad is not None
+    assert feed_forward.network[2].weight.grad is not None
+
+def test_feed_forward_uses_gelu() -> None:
+    config = create_config()
+
+    feed_forward = FeedForward(config)
+
+    assert isinstance(
+        feed_forward.network[1],
+        torch.nn.GELU,
+    )
+
+def test_transformer_block_contains_feed_forward() -> None:
+    config = create_config()
+
+    block = TransformerBlock(config)
+
+    assert isinstance(
+        block.feed_forward,
+        FeedForward,
+    )
+
+    assert (
+        block.feed_forward_norm.normalized_shape
+        == (config.d_model,)
+    )

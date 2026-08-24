@@ -186,6 +186,20 @@ class FeedForward(nn.Module):
         self,
         x: Tensor,
     ) -> Tensor:
+        if x.dim() != 3:
+            raise ValueError(
+                "FeedForward input must have shape "
+                "[batch, sequence, embedding]."
+            )
+
+        if x.size(-1) != self.network[0].in_features:
+            raise ValueError(
+                "FeedForward input embedding dimension {} "
+                "does not match expected dimension {}.".format(
+                    x.size(-1),
+                    self.network[0].in_features,
+                )
+            )
         return self.network(x)
 
 
