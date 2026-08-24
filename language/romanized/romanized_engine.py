@@ -1,7 +1,9 @@
 import re
 import unicodedata
 from typing import Dict, Optional
-
+from language.romanized.phonetic import (
+    normalize_phonetic,
+)
 
 WORD_PATTERN = re.compile(
     r"[A-Za-zÀ-ÿĀ-ž]+(?:'[A-Za-zÀ-ÿĀ-ž]+)?|[^A-Za-zÀ-ÿĀ-ž]+"
@@ -23,6 +25,7 @@ class RomanizedNormalizerEngine:
             mapping: Dict[str, str],
             aliases: Optional[Dict[str, str]] = None,
             normalization_rules: Optional[Dict[str, bool]] = None,
+            phonetic_rules: Optional[Dict[str, bool]] = None,
     ) -> None:
         if not isinstance(language_code, str):
             raise TypeError("language_code must be a string")
@@ -58,6 +61,7 @@ class RomanizedNormalizerEngine:
         self.normalization_rules = (
                 normalization_rules or {}
         )
+        self.phonetic_rules = phonetic_rules or {}
 
     @staticmethod
     def _normalize_romanized_word(word: str) -> str:
@@ -94,38 +98,6 @@ class RomanizedNormalizerEngine:
 
         for part in parts:
             if part.isalpha():
-                normalized_word = self._normalize_romanized_word(
-                    part
-                )
-
-                canonical_word = self.aliases.get(
-                    normalized_word,
-                    normalized_word,
-                )
-
-                result.append(
-                    self.mapping.get(
-                        canonical_word,
-                        part,
-                    )
-                )
-            else:
-                result.append(part)
-
-        return "".join(result)
-
-    def normalize(self, text: str) -> str:
-        if not isinstance(text, str):
-            raise TypeError("text must be a string")
-
-        if not text:
-            return text
-
-        parts = WORD_PATTERN.findall(text)
-        result = []
-
-        for part in parts:
-            if part.isalpha():
                 normalized_word = (
                     self._normalize_romanized_word(part)
                 )
@@ -134,6 +106,10 @@ class RomanizedNormalizerEngine:
                     self._apply_normalization_rules(
                         normalized_word
                     )
+                )
+
+                normalized_word = self._apply_phonetic_rules(
+                    normalized_word
                 )
 
                 canonical_word = self._resolve_alias(
@@ -212,5 +188,19 @@ class RomanizedNormalizerEngine:
             previous = character
 
         return "".join(result)
+
+    def _apply_phonetic_rules(
+            self,
+            word: str,
+    ) -> str:
+        result = word
+
+        if self.phonetic_rules.get(
+                "collapse_long_a",
+                False,
+        ):
+            result = normalize_phonetic(result)
+
+        return result
 
 

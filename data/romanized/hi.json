@@ -43,5 +43,8 @@
   },
   "normalization_rules": {
     "collapse_repeated_vowels": true
+  },
+  "phonetic_rules": {
+    "collapse_long_a": true
   }
 }

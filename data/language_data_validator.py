@@ -89,6 +89,32 @@ class LanguageDataValidator:
             "normalization_rules",
             {}
         )
+        phonetic_rules = data.get(
+            "phonetic_rules",
+            {}
+        )
+        if not isinstance(phonetic_rules, dict):
+            raise ValueError(
+                "'phonetic_rules' must be an object in {}".format(
+                    file_path
+                )
+            )
+
+        for rule_name, enabled in phonetic_rules.items():
+            if not isinstance(rule_name, str):
+                raise ValueError(
+                    "Phonetic rule names must be strings in {}".format(
+                        file_path
+                    )
+                )
+
+            if not isinstance(enabled, bool):
+                raise ValueError(
+                    "Phonetic rule '{}' must be boolean in {}".format(
+                        rule_name,
+                        file_path,
+                    )
+                )
 
         if not isinstance(normalization_rules, dict):
             raise ValueError(

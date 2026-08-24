@@ -56,7 +56,7 @@ class RomanizedNormalizerRegistry:
         language_code = data["language"]
         script = data["script"]
 
-        mapping, aliases, normalization_rules = RomanizedMappingLoader().load(
+        mapping, aliases, normalization_rules,phonetic_rules = RomanizedMappingLoader().load(
             str(file_path)
         )
 
@@ -67,6 +67,7 @@ class RomanizedNormalizerRegistry:
                 mapping=mapping,
                 aliases=aliases,
                 normalization_rules=normalization_rules,
+                phonetic_rules=phonetic_rules,
             )
         )
 

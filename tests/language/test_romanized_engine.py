@@ -339,7 +339,7 @@ def test_consonants_are_not_collapsed() -> None:
 def test_load_hindi_normalization_rules() -> None:
     loader = RomanizedMappingLoader()
 
-    mappings, aliases, rules = loader.load(
+    mappings, aliases, rules, phonetic_rules = loader.load(
         "data/romanized/hi.json"
     )
     print("MAPPINGS:", mappings)
@@ -348,3 +348,73 @@ def test_load_hindi_normalization_rules() -> None:
     assert mappings["kya"] == "क्या"
     assert aliases["kia"] == "kya"
     assert rules["collapse_repeated_vowels"] is True
+
+def test_phonetic_rules_are_applied() -> None:
+    engine = RomanizedNormalizerEngine(
+        language_code="hi",
+        script="Devanagari",
+        mapping={
+            "kya": "क्या",
+        },
+        phonetic_rules={
+            "collapse_long_a": True,
+        },
+    )
+
+    assert engine.normalize("kyaa") == "क्या"
+
+def test_phonetic_rules_can_be_disabled() -> None:
+    engine = RomanizedNormalizerEngine(
+        language_code="hi",
+        script="Devanagari",
+        mapping={
+            "kyaa": "क्याआ",
+        },
+        phonetic_rules={
+            "collapse_long_a": False,
+        },
+    )
+
+    assert engine.normalize("kyaa") == "क्याआ"
+
+def test_phonetic_rules_are_applied() -> None:
+    engine = RomanizedNormalizerEngine(
+        language_code="hi",
+        script="Devanagari",
+        mapping={
+            "kya": "क्या",
+        },
+        phonetic_rules={
+            "collapse_long_a": True,
+        },
+    )
+
+    assert engine.normalize("kyaa") == "क्या"
+
+def test_phonetic_rules_are_applied() -> None:
+    engine = RomanizedNormalizerEngine(
+        language_code="hi",
+        script="Devanagari",
+        mapping={
+            "kya": "क्या",
+        },
+        phonetic_rules={
+            "collapse_long_a": True,
+        },
+    )
+
+    assert engine.normalize("kyaa") == "क्या"
+
+def test_phonetic_rules_can_be_disabled() -> None:
+    engine = RomanizedNormalizerEngine(
+        language_code="hi",
+        script="Devanagari",
+        mapping={
+            "kyaa": "क्याआ",
+        },
+        phonetic_rules={
+            "collapse_long_a": False,
+        },
+    )
+
+    assert engine.normalize("kyaa") == "क्याआ"

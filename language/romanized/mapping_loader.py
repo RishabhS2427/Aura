@@ -15,6 +15,7 @@ class RomanizedMappingLoader:
         Dict[str, str],
         Dict[str, str],
         Dict[str, bool],
+        Dict[str, bool],
     ]:
         path = Path(file_path)
 
@@ -34,6 +35,12 @@ class RomanizedMappingLoader:
         mappings = data["mappings"]
         aliases = data.get("aliases", {})
         normalization_rules = data.get("normalization_rules", {})
+        phonetic_rules = data.get("phonetic_rules", {})
+
+        if not isinstance(phonetic_rules, dict):
+            raise ValueError(
+                "'phonetic_rules' must be an object."
+            )
         if not isinstance(mappings, dict):
             raise ValueError(
                 "'mappings' must be an object."
@@ -60,6 +67,10 @@ class RomanizedMappingLoader:
             {
                 str(key).strip(): bool(value)
                 for key, value in normalization_rules.items()
+            },
+            {
+                str(key).strip(): bool(value)
+                for key, value in phonetic_rules.items()
             },
         )
 

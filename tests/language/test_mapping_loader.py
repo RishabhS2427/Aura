@@ -4,7 +4,7 @@ def test_load_hindi_mapping() -> None:
 
     path = Path("data/romanized/hi.json")
 
-    mappings,  = loader.load(str(path))
+    mappings,aliases, normalization_rules, phonetic_rules  = loader.load(str(path))
 
     assert mappings["kya"] == "क्या"
     assert mappings["hai"] == "है"
@@ -15,8 +15,8 @@ def test_load_marathi_mapping() -> None:
 
     path = Path("data/romanized/mr.json")
 
-    mappings, aliases, normalization_rules= loader.load(str(path))
-
+    mappings, aliases, normalization_rules, phonetic_rules= loader.load(str(path))
+    assert phonetic_rules["collapse_long_a"] is True
     assert mappings["kay"] == "काय"
     assert mappings["ahe"] == "आहे"
 
@@ -34,12 +34,13 @@ from language.romanized.mapping_loader import (
 def test_load_hindi_mapping() -> None:
     loader = RomanizedMappingLoader()
 
-    mappings, aliases, normalization_rules = loader.load(
+    mappings, aliases, normalization_rules, phonetic_rules = loader.load(
         "data/romanized/hi.json"
     )
-
+    assert phonetic_rules["collapse_long_a"] is True
     assert mappings["kya"] == "क्या"
     assert mappings["hai"] == "है"
+
 
 
 def test_load_marathi_mapping() -> None:
@@ -51,6 +52,7 @@ def test_load_marathi_mapping() -> None:
 
     assert mappings["kay"] == "काय"
     assert mappings["ahe"] == "आहे"
+
 
 
 def test_missing_language_field_is_rejected(
