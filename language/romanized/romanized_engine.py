@@ -4,6 +4,9 @@ from typing import Dict, Optional
 from language.romanized.phonetic import (
     normalize_phonetic,
 )
+from language.romanized.normalization_result import (
+    NormalizationResult,
+)
 
 WORD_PATTERN = re.compile(
     r"[A-Za-zÀ-ÿĀ-ž]+(?:'[A-Za-zÀ-ÿĀ-ž]+)?|[^A-Za-zÀ-ÿĀ-ž]+"
@@ -202,5 +205,40 @@ class RomanizedNormalizerEngine:
             result = normalize_phonetic(result)
 
         return result
+
+    def normalize_with_metadata(
+            self,
+            text: str,
+    ) -> NormalizationResult:
+        normalized_text = self.normalize(text)
+        if normalized_text == text:
+            confidence = 1.0
+        else:
+            confidence = 1.0
+
+        return NormalizationResult(
+            original_text=text,
+            normalized_text=normalized_text,
+            language_code=self.language_code,
+            script=self.script,
+            was_modified=(
+                    normalized_text != text
+            ),
+           confidence=confidence,
+        )
+
+    def _normalization_confidence(
+            self,
+            original_word: str,
+            normalized_word: str,
+    ) -> float:
+        if original_word == normalized_word:
+            return 1.0
+
+        if normalized_word in self.mapping:
+            return 1.0
+
+        return 0.0
+
 
 
