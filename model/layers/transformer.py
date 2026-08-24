@@ -329,8 +329,8 @@ class AURATransformer(nn.Module):
                 )
             )
 
-        positions = torch.arange(
-            seq_len,
+        positions = self._position_ids(
+            seq_len=seq_len,
             device=input_ids.device,
         )
 
@@ -355,3 +355,27 @@ class AURATransformer(nn.Module):
         x = self.final_norm(x)
 
         return self.output_projection(x)
+
+    def _position_ids(
+            self,
+            seq_len: int,
+            device: torch.device,
+    ) -> Tensor:
+        if seq_len <= 0:
+            raise ValueError(
+                "seq_len must be greater than 0."
+            )
+
+        if seq_len > self.config.max_seq_len:
+            raise ValueError(
+                "Sequence length {} exceeds max_seq_len {}.".format(
+                    seq_len,
+                    self.config.max_seq_len,
+                )
+            )
+
+        return torch.arange(
+            seq_len,
+            device=device,
+            dtype=torch.long,
+        )

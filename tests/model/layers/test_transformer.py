@@ -389,3 +389,179 @@ def test_transformer_block_contains_feed_forward() -> None:
         block.feed_forward_norm.normalized_shape
         == (config.d_model,)
     )
+
+def test_position_ids_start_at_zero() -> None:
+    config = create_config()
+
+    model = AURATransformer(config)
+
+    positions = model._position_ids(
+        seq_len=5,
+        device=torch.device("cpu"),
+    )
+
+    assert positions.tolist() == [0, 1, 2, 3, 4]
+
+def test_position_ids_support_max_sequence_length() -> None:
+    config = create_config()
+
+    model = AURATransformer(config)
+
+    positions = model._position_ids(
+        seq_len=config.max_seq_len,
+        device=torch.device("cpu"),
+    )
+
+    assert positions.shape == (
+        config.max_seq_len,
+    )
+
+    assert positions[-1].item() == (
+        config.max_seq_len - 1
+    )
+
+def test_position_ids_reject_sequence_too_long() -> None:
+    config = create_config()
+
+    model = AURATransformer(config)
+
+    with pytest.raises(ValueError):
+        model._position_ids(
+            seq_len=config.max_seq_len + 1,
+            device=torch.device("cpu"),
+        )
+
+def test_position_ids_reject_zero_length() -> None:
+    config = create_config()
+
+    model = AURATransformer(config)
+
+    with pytest.raises(ValueError):
+        model._position_ids(
+            seq_len=0,
+            device=torch.device("cpu"),
+        )
+
+def test_position_ids_use_requested_device() -> None:
+    config = create_config()
+
+    model = AURATransformer(config)
+
+    positions = model._position_ids(
+        seq_len=4,
+        device=torch.device("cpu"),
+    )
+
+    assert positions.device.type == "cpu"
+
+def test_position_embedding_shape() -> None:
+    config = create_config()
+
+    model = AURATransformer(config)
+
+    positions = model._position_ids(
+        seq_len=8,
+        device=torch.device("cpu"),
+    )
+
+    position_embeddings = model.position_embedding(
+        positions
+    )
+
+    assert position_embeddings.shape == (
+        8,
+        config.d_model,
+    )
+
+def test_position_embeddings_broadcast_across_batch() -> None:
+    config = create_config()
+
+    model = AURATransformer(config)
+
+    input_ids = torch.randint(
+        low=0,
+        high=config.vocab_size,
+        size=(3, 8),
+    )
+
+    positions = model._position_ids(
+        seq_len=8,
+        device=input_ids.device,
+    )
+
+    token_embeddings = model.token_embedding(
+        input_ids
+    )
+
+    position_embeddings = model.position_embedding(
+        positions
+    )
+
+    combined = (
+        token_embeddings
+        + position_embeddings.unsqueeze(0)
+    )
+
+    assert combined.shape == (
+        3,
+        8,
+        config.d_model,
+    )
+
+def test_different_positions_have_different_embeddings() -> None:
+    config = create_config()
+
+    model = AURATransformer(config)
+
+    positions = model._position_ids(
+        seq_len=4,
+        device=torch.device("cpu"),
+    )
+
+    position_embeddings = model.position_embedding(
+        positions
+    )
+
+    assert not torch.equal(
+        position_embeddings[0],
+        position_embeddings[1],
+    )
+
+def test_position_embeddings_receive_gradients() -> None:
+    config = create_config()
+
+    model = AURATransformer(config)
+
+    input_ids = torch.randint(
+        low=0,
+        high=config.vocab_size,
+        size=(2, 8),
+    )
+
+    logits = model(input_ids)
+
+    loss = logits.mean()
+
+    loss.backward()
+
+    assert (
+        model.position_embedding.weight.grad
+        is not None
+    )
+
+def test_same_position_indices_are_reproducible() -> None:
+    config = create_config()
+
+    model = AURATransformer(config)
+
+    first = model._position_ids(
+        seq_len=8,
+        device=torch.device("cpu"),
+    )
+
+    second = model._position_ids(
+        seq_len=8,
+        device=torch.device("cpu"),
+    )
+
+    assert torch.equal(first, second)
