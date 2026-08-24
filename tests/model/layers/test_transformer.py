@@ -212,3 +212,92 @@ def test_causal_mask_prevents_future_attention() -> None:
 
             else:
                 assert not bool(mask[row, column])
+
+def test_attention_rejects_invalid_rank() -> None:
+    config = create_config()
+
+    attention = CausalSelfAttention(config)
+
+    invalid_input = torch.randn(
+        2,
+        config.d_model,
+    )
+
+    with pytest.raises(ValueError):
+        attention(invalid_input)
+
+
+def test_attention_rejects_invalid_embedding_dimension() -> None:
+    config = create_config()
+
+    attention = CausalSelfAttention(config)
+
+    invalid_input = torch.randn(
+        2,
+        8,
+        config.d_model + 1,
+    )
+
+    with pytest.raises(ValueError):
+        attention(invalid_input)
+
+def test_attention_is_causal() -> None:
+    config = create_config()
+
+    attention = CausalSelfAttention(config)
+
+    x = torch.randn(
+        1,
+        4,
+        config.d_model,
+    )
+
+    output = attention(x)
+
+    assert output.shape == x.shape
+
+    mask = attention.causal_mask[:4, :4]
+
+    for row in range(4):
+        for column in range(4):
+            if column > row:
+                assert bool(mask[row, column])
+            else:
+                assert not bool(mask[row, column])
+
+def test_attention_backpropagates() -> None:
+    config = create_config()
+
+    attention = CausalSelfAttention(config)
+
+    x = torch.randn(
+        2,
+        8,
+        config.d_model,
+        requires_grad=True,
+    )
+
+    output = attention(x)
+
+    loss = output.mean()
+
+    loss.backward()
+
+    assert x.grad is not None
+    assert attention.qkv.weight.grad is not None
+    assert (
+        attention.output_projection.weight.grad
+        is not None
+    )
+
+def test_attention_head_dimensions() -> None:
+    config = create_config()
+
+    attention = CausalSelfAttention(config)
+
+    assert attention.n_heads == config.n_heads
+    assert attention.head_dim == config.head_dim
+    assert (
+        attention.n_heads * attention.head_dim
+        == config.d_model
+    )

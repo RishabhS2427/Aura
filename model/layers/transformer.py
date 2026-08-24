@@ -59,7 +59,22 @@ class CausalSelfAttention(nn.Module):
         self,
         x: Tensor,
     ) -> Tensor:
-        batch_size, seq_len, _ = x.shape
+        if x.dim() != 3:
+            raise ValueError(
+                "Attention input must have shape "
+                "[batch, sequence, embedding]."
+            )
+
+        batch_size, seq_len, embedding_dim = x.shape
+
+        if embedding_dim != self.d_model:
+            raise ValueError(
+                "Attention input embedding dimension {} "
+                "does not match d_model {}.".format(
+                    embedding_dim,
+                    self.d_model,
+                )
+            )
 
         if seq_len > self.causal_mask.size(0):
             raise ValueError(
