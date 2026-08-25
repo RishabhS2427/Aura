@@ -1,0 +1,148 @@
+from typing import Iterable, Iterator, List
+
+import torch
+from torch import Tensor
+
+
+class TrainingDataPipeline:
+    """
+    Converts tokenized text samples into fixed-length
+    training batches for autoregressive language modeling.
+    """
+
+    def __init__(
+        self,
+        tokenizer,
+        sequence_length: int,
+        batch_size: int,
+        device: torch.device,
+    ) -> None:
+        if sequence_length < 2:
+            raise ValueError(
+                "sequence_length must be at least 2."
+            )
+
+        if batch_size <= 0:
+            raise ValueError(
+                "batch_size must be greater than 0."
+            )
+
+        self.tokenizer = tokenizer
+        self.sequence_length = sequence_length
+        self.batch_size = batch_size
+        self.device = device
+
+    def encode_texts(
+        self,
+        texts: Iterable[str],
+    ) -> List[List[int]]:
+        """
+        Encode text samples using the AURA tokenizer.
+        """
+        encoded_samples: List[List[int]] = []
+
+        for text in texts:
+            if not isinstance(text, str):
+                raise TypeError(
+                    "Every training sample must be a string."
+                )
+
+            if not text:
+                continue
+
+            token_ids = self.tokenizer.encode(
+                text
+            )
+
+            if token_ids:
+                encoded_samples.append(
+                    token_ids
+                )
+
+        return encoded_samples
+
+    def create_sequences(
+        self,
+        token_sequences: Iterable[List[int]],
+    ) -> List[List[int]]:
+        """
+        Convert token sequences into fixed-length
+        training sequences.
+
+        Sequences shorter than sequence_length are ignored.
+        """
+        sequences: List[List[int]] = []
+
+        for token_ids in token_sequences:
+            if len(token_ids) < self.sequence_length:
+                continue
+
+            for start in range(
+                0,
+                len(token_ids)
+                - self.sequence_length
+                + 1,
+                self.sequence_length,
+            ):
+                sequence = token_ids[
+                    start : start + self.sequence_length
+                ]
+
+                if len(sequence) == self.sequence_length:
+                    sequences.append(sequence)
+
+        return sequences
+
+    def create_batches(
+        self,
+        sequences: Iterable[List[int]],
+    ) -> Iterator[Tensor]:
+        """
+        Convert token sequences into batches.
+
+        Returned tensor shape:
+
+            [batch_size, sequence_length]
+
+        The final incomplete batch is dropped.
+        """
+        batch: List[List[int]] = []
+
+        for sequence in sequences:
+            batch.append(sequence)
+
+            if len(batch) == self.batch_size:
+                yield torch.tensor(
+                    batch,
+                    dtype=torch.long,
+                    device=self.device,
+                )
+
+                batch = []
+
+    def batches_from_texts(
+        self,
+        texts: Iterable[str],
+    ) -> Iterator[Tensor]:
+        """
+        Complete pipeline:
+
+            text
+              ↓
+            tokens
+              ↓
+            fixed-length sequences
+              ↓
+            batches
+        """
+        token_sequences = self.encode_texts(
+            texts
+        )
+
+        sequences = self.create_sequences(
+            token_sequences
+        )
+
+        return self.create_batches(
+            sequences
+        )
