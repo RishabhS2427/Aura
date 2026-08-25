@@ -1,0 +1,167 @@
+import pytest
+import torch
+
+from model.inference import AURAInference
+from model.layers.transformer import (
+    AURATransformer,
+)
+from model.layers.transformer_config import (
+    TransformerConfig,
+)
+from model.tokenizer.bpe_tokenizer import (
+    BPETokenizer,
+)
+
+
+def create_tokenizer() -> BPETokenizer:
+    return BPETokenizer.train(
+        texts=[
+            "hello world hello world",
+            "hello aura",
+            "नमस्ते दुनिया",
+        ],
+        num_merges=20,
+    )
+
+
+def create_inference() -> AURAInference:
+    tokenizer = create_tokenizer()
+
+    config = TransformerConfig.tiny(
+        vocab_size=tokenizer.vocabulary.size,
+    )
+
+    model = AURATransformer(config)
+
+    return AURAInference(
+        model=model,
+        tokenizer=tokenizer,
+        device=torch.device("cpu"),
+    )
+
+
+def test_encode_prompt() -> None:
+    inference = create_inference()
+
+    token_ids = inference.encode_prompt(
+        "hello"
+    )
+
+    assert token_ids
+    assert all(
+        isinstance(token_id, int)
+        for token_id in token_ids
+    )
+
+
+def test_next_token_logits_shape() -> None:
+    inference = create_inference()
+
+    token_ids = inference.encode_prompt(
+        "hello"
+    )
+
+    logits = inference.next_token_logits(
+        token_ids
+    )
+
+    assert logits.shape == (
+        inference.model.config.vocab_size,
+    )
+
+
+def test_generate_keeps_prompt() -> None:
+    inference = create_inference()
+
+    prompt = "hello"
+
+    result = inference.generate(
+        prompt=prompt,
+        max_new_tokens=5,
+    )
+
+    assert result.startswith(prompt)
+
+
+def test_generate_zero_tokens_returns_prompt() -> None:
+    inference = create_inference()
+
+    prompt = "hello"
+
+    result = inference.generate(
+        prompt=prompt,
+        max_new_tokens=0,
+    )
+
+    assert result == prompt
+
+
+def test_negative_max_new_tokens_rejected() -> None:
+    inference = create_inference()
+
+    with pytest.raises(ValueError):
+        inference.generate(
+            prompt="hello",
+            max_new_tokens=-1,
+        )
+
+
+def test_invalid_temperature_rejected() -> None:
+    inference = create_inference()
+
+    with pytest.raises(ValueError):
+        inference.generate(
+            prompt="hello",
+            temperature=0.0,
+        )
+
+
+def test_generation_respects_max_sequence_length() -> None:
+    tokenizer = create_tokenizer()
+
+    config = TransformerConfig(
+        vocab_size=tokenizer.vocabulary.size,
+        max_seq_len=8,
+        d_model=64,
+        n_heads=4,
+        n_layers=2,
+        ff_dim=256,
+    )
+
+    model = AURATransformer(config)
+
+    inference = AURAInference(
+        model=model,
+        tokenizer=tokenizer,
+        device=torch.device("cpu"),
+    )
+
+    result = inference.generate(
+        prompt="hello",
+        max_new_tokens=100,
+    )
+
+    generated_ids = tokenizer.encode(
+        result
+    )
+
+    assert len(generated_ids) <= (
+        config.max_seq_len
+    )
+
+def test_generation_is_deterministic() -> None:
+    torch.manual_seed(42)
+
+    inference = create_inference()
+
+    first = inference.generate(
+        prompt="hello",
+        max_new_tokens=5,
+    )
+
+    second = inference.generate(
+        prompt="hello",
+        max_new_tokens=5,
+    )
+
+    assert first == second
