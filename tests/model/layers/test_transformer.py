@@ -686,32 +686,3 @@ def test_tiny_model_backward_pass() -> None:
         model.position_embedding.weight.grad
         is not None
     )
-
-def test_tiny_model_backward_pass() -> None:
-    config = TransformerConfig.tiny(
-        vocab_size=300,
-    )
-
-    model = AURATransformer(config)
-
-    input_ids = torch.randint(
-        low=0,
-        high=config.vocab_size,
-        size=(2, 16),
-    )
-
-    logits = model(input_ids)
-
-    loss = logits.mean()
-
-    loss.backward()
-
-    assert (
-        model.token_embedding.weight.grad
-        is not None
-    )
-
-    assert (
-        model.position_embedding.weight.grad
-        is not None
-    )
