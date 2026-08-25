@@ -10,6 +10,7 @@ from model.layers.transformer import (
 from model.layers.transformer_config import (
     TransformerConfig,
 )
+from model.tokenizer.bpe_tokenizer import BPETokenizer
 
 
 def create_config() -> TransformerConfig:
@@ -565,3 +566,152 @@ def test_same_position_indices_are_reproducible() -> None:
     )
 
     assert torch.equal(first, second)
+
+def test_tiny_configuration() -> None:
+    config = TransformerConfig.tiny(
+        vocab_size=300,
+    )
+
+    assert config.vocab_size == 300
+    assert config.max_seq_len == 128
+    assert config.d_model == 128
+    assert config.n_heads == 4
+    assert config.n_layers == 4
+    assert config.ff_dim == 512
+    assert config.dropout == 0.0
+    assert config.head_dim == 32
+
+def test_tiny_model_creation() -> None:
+    config = TransformerConfig.tiny(
+        vocab_size=300,
+    )
+
+    model = AURATransformer(config)
+
+    assert model.config == config
+
+def test_tiny_model_forward_pass() -> None:
+    config = TransformerConfig.tiny(
+        vocab_size=300,
+    )
+
+    model = AURATransformer(config)
+
+    input_ids = torch.randint(
+        low=0,
+        high=config.vocab_size,
+        size=(2, 32),
+    )
+
+    logits = model(input_ids)
+
+    assert logits.shape == (
+        2,
+        32,
+        config.vocab_size,
+    )
+
+def test_tiny_model_with_real_tokenizer() -> None:
+    tokenizer = BPETokenizer.train(
+        texts=[
+            "hello world",
+            "नमस्ते दुनिया",
+            "काय आहे",
+        ],
+        num_merges=20,
+    )
+
+    config = TransformerConfig.tiny(
+        vocab_size=tokenizer.vocabulary.size,
+    )
+
+    model = AURATransformer(config)
+
+    text = "नमस्ते दुनिया"
+
+    token_ids = tokenizer.encode(text)
+
+    input_ids = torch.tensor(
+        [token_ids],
+        dtype=torch.long,
+    )
+
+    logits = model(input_ids)
+
+    assert logits.shape == (
+        1,
+        len(token_ids),
+        tokenizer.vocabulary.size,
+    )
+
+def test_tiny_model_is_small() -> None:
+    config = TransformerConfig.tiny(
+        vocab_size=300,
+    )
+
+    model = AURATransformer(config)
+
+    parameter_count = sum(
+        parameter.numel()
+        for parameter in model.parameters()
+    )
+
+    assert parameter_count < 5_000_000
+
+def test_tiny_model_backward_pass() -> None:
+    config = TransformerConfig.tiny(
+        vocab_size=300,
+    )
+
+    model = AURATransformer(config)
+
+    input_ids = torch.randint(
+        low=0,
+        high=config.vocab_size,
+        size=(2, 16),
+    )
+
+    logits = model(input_ids)
+
+    loss = logits.mean()
+
+    loss.backward()
+
+    assert (
+        model.token_embedding.weight.grad
+        is not None
+    )
+
+    assert (
+        model.position_embedding.weight.grad
+        is not None
+    )
+
+def test_tiny_model_backward_pass() -> None:
+    config = TransformerConfig.tiny(
+        vocab_size=300,
+    )
+
+    model = AURATransformer(config)
+
+    input_ids = torch.randint(
+        low=0,
+        high=config.vocab_size,
+        size=(2, 16),
+    )
+
+    logits = model(input_ids)
+
+    loss = logits.mean()
+
+    loss.backward()
+
+    assert (
+        model.token_embedding.weight.grad
+        is not None
+    )
+
+    assert (
+        model.position_embedding.weight.grad
+        is not None
+    )

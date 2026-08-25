@@ -61,3 +61,21 @@ class TransformerConfig:
     @property
     def head_dim(self) -> int:
         return self.d_model // self.n_heads
+
+    @classmethod
+    def tiny(
+            cls,
+            vocab_size: int,
+    ) -> "TransformerConfig":
+        """
+        Configuration for AURA's first tiny runnable model.
+        """
+        return cls(
+            vocab_size=vocab_size,
+            max_seq_len=128,
+            d_model=128,
+            n_heads=4,
+            n_layers=4,
+            ff_dim=512,
+            dropout=0.0,
+        )
