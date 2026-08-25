@@ -11,6 +11,7 @@ from model.layers.transformer import (
 from model.layers.transformer_config import (
     TransformerConfig,
 )
+from training.instruction_data import InstructionExample
 from training.traning import LanguageModelTrainer
 
 
@@ -292,3 +293,48 @@ def test_pipeline_feeds_training_loop() -> None:
 
     assert metrics.step == 1
     assert metrics.loss >= 0.0
+
+def test_instruction_texts() -> None:
+    pipeline = create_pipeline(
+        sequence_length=4,
+        batch_size=2,
+    )
+
+    examples = [
+        InstructionExample(
+            instruction="Say hello.",
+            response="Hello!",
+            language_code="en-in",
+        ),
+    ]
+
+    texts = pipeline.instruction_texts(
+        examples
+    )
+
+    assert len(texts) == 1
+    assert "<|instruction|>" in texts[0]
+    assert "<|response|>" in texts[0]
+
+def test_instruction_batches() -> None:
+    pipeline = create_pipeline(
+        sequence_length=4,
+        batch_size=1,
+    )
+
+    examples = [
+        InstructionExample(
+            instruction="Say hello.",
+            response="Hello!",
+            language_code="en-in",
+        ),
+    ]
+
+    batches = list(
+        pipeline.instruction_batches(
+            examples
+        )
+    )
+
+    assert batches
+    assert batches[0].dtype == torch.long

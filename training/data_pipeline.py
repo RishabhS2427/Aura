@@ -3,6 +3,8 @@ from typing import Iterable, Iterator, List
 import torch
 from torch import Tensor
 
+from training.instruction_data import InstructionExample
+
 
 class TrainingDataPipeline:
     """
@@ -146,3 +148,34 @@ class TrainingDataPipeline:
         return self.create_batches(
             sequences
         )
+
+    def instruction_texts(
+            self,
+            examples: Iterable[InstructionExample],
+    ) -> List[str]:
+        """
+        Format instruction examples into model text.
+        """
+        return [
+            example.format_prompt()
+            for example in examples
+        ]
+
+    def instruction_batches(
+            self,
+            examples: Iterable[InstructionExample],
+    ) -> Iterator[Tensor]:
+        """
+        Convert instruction examples into training batches.
+        """
+        texts = self.instruction_texts(
+            examples
+        )
+
+        return self.batches_from_texts(
+            texts
+        )
+
+
+
+
