@@ -15,7 +15,7 @@ from training.data_pipeline import (
 from training.instruction_data import (
     InstructionExample,
 )
-from training.traning import LanguageModelTrainer
+from training.trainer import LanguageModelTrainer
 
 
 def test_instruction_data_reaches_training_loop() -> None:

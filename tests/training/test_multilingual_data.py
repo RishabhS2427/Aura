@@ -25,7 +25,7 @@ from training.data_pipeline import (
 from training.multilingual_data import (
     MultilingualDataBuilder,
 )
-from training.traning import LanguageModelTrainer
+from training.trainer import LanguageModelTrainer
 
 
 def test_balanced_multilingual_data() -> None:

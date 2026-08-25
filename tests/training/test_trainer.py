@@ -5,7 +5,7 @@ from model.layers.transformer import AURATransformer
 from model.layers.transformer_config import (
     TransformerConfig,
 )
-from training.traning import LanguageModelTrainer
+from training.trainer import LanguageModelTrainer
 
 
 def create_model() -> AURATransformer:

@@ -12,7 +12,7 @@ from model.layers.transformer_config import (
     TransformerConfig,
 )
 from training.instruction_data import InstructionExample
-from training.traning import LanguageModelTrainer
+from training.trainer import LanguageModelTrainer
 
 
 class FakeTokenizer:
