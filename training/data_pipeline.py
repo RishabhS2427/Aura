@@ -207,5 +207,54 @@ class TrainingDataPipeline:
             texts
         )
 
+    def conversation_training_batch(
+            self,
+            conversation: ConversationExample,
+    ) -> tuple:
+        text = conversation.format_text()
+
+        token_ids = self.tokenizer.encode(
+            text
+        )
+
+        mask = conversation.response_mask(
+            self.tokenizer
+        )
+
+        if len(token_ids) != len(mask):
+            raise ValueError(
+                "Conversation token IDs and response mask "
+                "must have the same length."
+            )
+
+        if len(token_ids) < 2:
+            raise ValueError(
+                "Conversation must contain at least "
+                "two tokens."
+            )
+
+        input_ids = torch.tensor(
+            token_ids[:-1],
+            dtype=torch.long,
+            device=self.device,
+        ).unsqueeze(0)
+
+        target_ids = torch.tensor(
+            token_ids[1:],
+            dtype=torch.long,
+            device=self.device,
+        ).unsqueeze(0)
+
+        target_mask = torch.tensor(
+            mask[1:],
+            dtype=torch.bool,
+            device=self.device,
+        ).unsqueeze(0)
+
+        return (
+            input_ids,
+            target_ids,
+            target_mask,
+        )
 
 

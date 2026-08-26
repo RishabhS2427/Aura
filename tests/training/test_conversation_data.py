@@ -1,5 +1,6 @@
 import pytest
 
+from model.tokenizer.bpe_tokenizer import BPETokenizer
 from training.conversation_data import (
     ConversationExample,
     ConversationTurn,
@@ -67,3 +68,42 @@ def test_empty_conversation_is_rejected() -> None:
             turns=[],
             language_code="en-in",
         )
+
+def test_response_mask() -> None:
+    conversation = ConversationExample(
+        language_code="en-in",
+        turns=[
+            ConversationTurn(
+                role="system",
+                content="You are AURA.",
+            ),
+            ConversationTurn(
+                role="user",
+                content="Hello.",
+            ),
+            ConversationTurn(
+                role="assistant",
+                content="Hi there.",
+            ),
+        ],
+    )
+
+    tokenizer = BPETokenizer.train(
+        texts=[
+            conversation.format_text(),
+        ],
+        num_merges=10,
+    )
+
+    mask = conversation.response_mask(
+        tokenizer
+    )
+
+    assert len(mask) == len(
+        tokenizer.encode(
+            conversation.format_text()
+        )
+    )
+
+    assert any(mask)
+    assert not all(mask)

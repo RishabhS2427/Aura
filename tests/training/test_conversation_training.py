@@ -106,3 +106,67 @@ def test_conversation_reaches_training_loop() -> None:
     )
 
     assert metrics.loss >= 0.0
+
+def test_conversation_response_only_training() -> None:
+    conversation = ConversationExample(
+        language_code="en-in",
+        turns=[
+            ConversationTurn(
+                role="system",
+                content="You are AURA.",
+            ),
+            ConversationTurn(
+                role="user",
+                content="Hello.",
+            ),
+            ConversationTurn(
+                role="assistant",
+                content="Hello! How can I help?",
+            ),
+        ],
+    )
+
+    tokenizer = BPETokenizer.train(
+        texts=[
+            conversation.format_text(),
+        ],
+        num_merges=20,
+    )
+
+    pipeline = TrainingDataPipeline(
+        tokenizer=tokenizer,
+        sequence_length=4,
+        batch_size=1,
+        device=torch.device("cpu"),
+    )
+
+    input_ids, target_ids, target_mask = (
+        pipeline.conversation_training_batch(
+            conversation
+        )
+    )
+
+    config = TransformerConfig.tiny(
+        vocab_size=tokenizer.vocabulary.size,
+    )
+
+    model = AURATransformer(config)
+
+    optimizer = torch.optim.AdamW(
+        model.parameters(),
+        lr=1e-3,
+    )
+
+    trainer = LanguageModelTrainer(
+        model=model,
+        optimizer=optimizer,
+        device=torch.device("cpu"),
+    )
+
+    metrics = trainer.train_step(
+        input_ids=input_ids,
+        target_ids=target_ids,
+        target_mask=target_mask,
+    )
+
+    assert metrics.loss >= 0.0

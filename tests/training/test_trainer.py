@@ -189,17 +189,6 @@ def test_fit_runs_multiple_batches() -> None:
     assert len(metrics) == 4
     assert metrics[-1].step == 4
 
-def test_model_can_overfit_tiny_batch() -> None:
-    torch.manual_seed(42)
-
-    trainer = LanguageModelTrainer(
-        model=create_model(),
-        optimizer=torch.optim.AdamW(
-            create_model().parameters(),
-            lr=1e-3,
-        ),
-        device=torch.device("cpu"),
-    )
 
 def test_model_can_overfit_tiny_batch() -> None:
     torch.manual_seed(42)
@@ -232,4 +221,72 @@ def test_model_can_overfit_tiny_batch() -> None:
         losses.append(metrics.loss)
 
     assert losses[-1] < losses[0]
+
+def test_train_step_with_target_mask() -> None:
+    trainer = create_trainer()
+
+    batch = torch.randint(
+        low=0,
+        high=300,
+        size=(2, 8),
+    )
+
+    target_mask = torch.zeros(
+        2,
+        8,
+        dtype=torch.bool,
+    )
+
+    target_mask[:, -2:] = True
+
+    metrics = trainer.train_step(
+        input_ids=batch,
+        target_ids=batch,
+        target_mask=target_mask,
+    )
+
+    assert metrics.loss >= 0.0
+
+def test_empty_target_mask_is_rejected() -> None:
+    trainer = create_trainer()
+
+    batch = torch.randint(
+        low=0,
+        high=300,
+        size=(2, 8),
+    )
+
+    target_mask = torch.zeros(
+        2,
+        8,
+        dtype=torch.bool,
+    )
+
+    with pytest.raises(ValueError):
+        trainer.train_step(
+            input_ids=batch,
+            target_ids=batch,
+            target_mask=target_mask,
+        )
+def test_invalid_target_mask_dtype_is_rejected() -> None:
+    trainer = create_trainer()
+
+    batch = torch.randint(
+        low=0,
+        high=300,
+        size=(2, 8),
+    )
+
+    target_mask = torch.ones(
+        2,
+        8,
+        dtype=torch.float32,
+    )
+
+    with pytest.raises(TypeError):
+        trainer.train_step(
+            input_ids=batch,
+            target_ids=batch,
+            target_mask=target_mask,
+        )
 

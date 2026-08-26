@@ -39,10 +39,24 @@ class LanguageModelTrainer:
         self.model.to(self.device)
 
     def train_step(
-        self,
-        input_ids: Tensor,
-        target_ids: Tensor,
+            self,
+            input_ids: Tensor,
+            target_ids: Tensor,
+            target_mask: Optional[Tensor] = None,
     ) -> TrainingMetrics:
+
+        if target_mask is not None:
+            if target_mask.shape != target_ids.shape:
+                raise ValueError(
+                    "target_mask and target_ids must "
+                    "have the same shape."
+                )
+
+            if target_mask.dtype != torch.bool:
+                raise TypeError(
+                    "target_mask must have dtype torch.bool."
+                )
+
         if input_ids.dim() != 2:
             raise ValueError(
                 "input_ids must have shape "
@@ -74,7 +88,7 @@ class LanguageModelTrainer:
 
         batch_size, seq_len, vocab_size = logits.shape
 
-        loss = nn.functional.cross_entropy(
+        token_losses = nn.functional.cross_entropy(
             logits.reshape(
                 batch_size * seq_len,
                 vocab_size,
@@ -82,7 +96,23 @@ class LanguageModelTrainer:
             target_ids.reshape(
                 batch_size * seq_len,
             ),
+            reduction="none",
         )
+
+        if target_mask is not None:
+            mask = target_mask.reshape(
+                batch_size * seq_len,
+            )
+
+            if not torch.any(mask):
+                raise ValueError(
+                    "target_mask must contain at least "
+                    "one trainable token."
+                )
+
+            loss = token_losses[mask].mean()
+        else:
+            loss = token_losses.mean()
 
         loss.backward()
 
