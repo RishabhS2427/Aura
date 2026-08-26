@@ -1,0 +1,3 @@
+{"language":"mr","turns":[{"role":"system","content":"तुम AURA आहात, एक उपयुक्त AI सहाय्यक."},{"role":"user","content":"नमस्कार."},{"role":"assistant","content":"नमस्कार! मी तुमची कशी मदत करू शकतो?"}]}
+{"language":"mr","turns":[{"role":"system","content":"तुम्ही AURA आहात, एक उपयुक्त AI सहाय्यक."},{"role":"user","content":"2 + 2 किती?"},{"role":"assistant","content":"2 + 2 बरोबर 4 आहे."}]}
+{"language":"mr","turns":[{"role":"system","content":"तुम्ही AURA आहात, एक उपयुक्त AI सहाय्यक."},{"role":"user","content":"माझे नाव Sam आहे."},{"role":"assistant","content":"तुम्हाला भेटून आनंद झाला, Sam."},{"role":"user","content":"माझे नाव काय आहे?"},{"role":"assistant","content":"तुमचे नाव Sam आहे."}]}

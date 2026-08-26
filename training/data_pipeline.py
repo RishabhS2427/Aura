@@ -5,6 +5,9 @@ from torch import Tensor
 
 from training.instruction_data import InstructionExample
 
+from training.conversation_data import (
+    ConversationExample,
+)
 
 class TrainingDataPipeline:
     """
@@ -176,6 +179,33 @@ class TrainingDataPipeline:
             texts
         )
 
+    def conversation_texts(
+            self,
+            conversations: Iterable[
+                ConversationExample
+            ],
+    ) -> List[str]:
+        """
+        Format conversation examples into training text.
+        """
+        return [
+            conversation.format_text()
+            for conversation in conversations
+        ]
+
+    def conversation_batches(
+            self,
+            conversations: Iterable[
+                ConversationExample
+            ],
+    ) -> Iterator[Tensor]:
+        texts = self.conversation_texts(
+            conversations
+        )
+
+        return self.batches_from_texts(
+            texts
+        )
 
 
 
