@@ -7,7 +7,8 @@ from skills.skill import SkillDefinition
 from tools.examples import add
 from tools.registry import ToolRegistry
 from tools.tool import ToolDefinition
-
+from security.guard import SecurityGuard
+from security.policy import SecurityPolicy
 
 def create_runtime() -> AgentRuntime:
     memory = MemoryStore()
@@ -32,11 +33,24 @@ def create_runtime() -> AgentRuntime:
             function=arithmetic,
         )
     )
+    policy = SecurityPolicy(
+        allowed_tools=frozenset({
+            "add",
+        }),
+        allowed_skills=frozenset({
+            "arithmetic",
+        }),
+        allow_memory_read=True,
+        allow_memory_write=True,
+    )
 
     return AgentRuntime(
         memory=memory,
         skills=skills,
         tools=tools,
+        security_guard=SecurityGuard(
+            policy
+        ),
     )
 
 
@@ -119,4 +133,34 @@ def test_unknown_action_returns_error() -> None:
 
     result = runtime.execute(action)
 
+    assert result.error is not None
+
+def test_disallowed_tool_is_blocked() -> None:
+    runtime = create_runtime()
+
+    action = AgentAction(
+        action_type="tool",
+        name="shell",
+        arguments={
+            "command": "rm -rf /",
+        },
+    )
+
+    result = runtime.execute(action)
+
+    assert result.result is None
+    assert result.error is not None
+
+def test_disallowed_skill_is_blocked() -> None:
+    runtime = create_runtime()
+
+    action = AgentAction(
+        action_type="skill",
+        name="dangerous_skill",
+        arguments={},
+    )
+
+    result = runtime.execute(action)
+
+    assert result.result is None
     assert result.error is not None
