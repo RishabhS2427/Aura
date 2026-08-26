@@ -30,7 +30,9 @@ class AURAInference:
                 "text must be a string."
             )
 
-        return self.tokenizer.encode(text)
+        return self.tokenizer.encode(
+            text
+        )
 
     @torch.no_grad()
     def next_token_logits(
@@ -50,9 +52,28 @@ class AURAInference:
 
         self.model.eval()
 
-        logits = self.model(input_ids)
+        logits = self.model(
+            input_ids
+        )
 
         return logits[0, -1]
+
+    def _get_special_token_id(
+        self,
+        token: bytes,
+    ) -> Optional[int]:
+        """
+        Return the vocabulary ID for a special token.
+
+        Returns None when the token is not present in
+        the tokenizer vocabulary.
+        """
+        try:
+            return self.tokenizer.vocabulary.get_id(
+                token
+            )
+        except KeyError:
+            return None
 
     @torch.no_grad()
     def generate(
@@ -61,6 +82,10 @@ class AURAInference:
         max_new_tokens: int = 20,
         temperature: float = 1.0,
     ) -> str:
+        """
+        Generate text autoregressively using greedy decoding.
+        """
+
         if max_new_tokens < 0:
             raise ValueError(
                 "max_new_tokens cannot be negative."
@@ -71,10 +96,20 @@ class AURAInference:
                 "temperature must be greater than 0."
             )
 
-        token_ids = self.encode_prompt(prompt)
+        token_ids = self.encode_prompt(
+            prompt
+        )
 
         if not token_ids:
             return prompt
+
+        self.model.eval()
+
+        eos_token_id = (
+            self._get_special_token_id(
+                b"<|eos|>"
+            )
+        )
 
         for _ in range(max_new_tokens):
             if (
@@ -87,11 +122,22 @@ class AURAInference:
                 token_ids
             )
 
-            logits = logits / temperature
+            scaled_logits = (
+                logits / temperature
+            )
 
-            next_token_id = torch.argmax(
-                logits
-            ).item()
+            next_token_id = (
+                torch.argmax(
+                    scaled_logits
+                ).item()
+            )
+
+            if (
+                eos_token_id is not None
+                and next_token_id
+                == eos_token_id
+            ):
+                break
 
             token_ids.append(
                 next_token_id

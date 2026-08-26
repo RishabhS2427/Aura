@@ -165,3 +165,43 @@ def test_generation_is_deterministic() -> None:
     )
 
     assert first == second
+
+def test_generate_without_eos_token_still_works() -> None:
+    inference = create_inference()
+
+    result = inference.generate(
+        prompt="hello",
+        max_new_tokens=2,
+    )
+
+    assert isinstance(
+        result,
+        str,
+    )
+
+def test_existing_special_token_returns_id() -> None:
+    inference = create_inference()
+
+    token_id = (
+        inference._get_special_token_id(
+            b"<|eos|>"
+        )
+    )
+
+    assert token_id is not None
+    assert isinstance(
+        token_id,
+        int,
+    )
+
+
+def test_missing_special_token_returns_none() -> None:
+    inference = create_inference()
+
+    token_id = (
+        inference._get_special_token_id(
+            b"<|does-not-exist|>"
+        )
+    )
+
+    assert token_id is None

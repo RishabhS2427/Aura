@@ -163,3 +163,61 @@ def test_chat_adds_messages() -> None:
         conversation.messages[1].role
         == "assistant"
     )
+
+def test_empty_generated_response_does_not_break_conversation(
+) -> None:
+    core = create_core()
+
+    core.create_conversation(
+        "test-empty"
+    )
+
+    core.inference.generate = (
+        lambda prompt, max_new_tokens: prompt
+    )
+
+    response = core.chat(
+        conversation_id="test-empty",
+        message="Hello",
+        max_new_tokens=2,
+    )
+
+    assert response.response == (
+        "I don't have a useful response yet."
+    )
+
+    conversation = (
+        core.conversations.get(
+            "test-empty"
+        )
+    )
+
+    assert (
+        conversation.messages[-1].content
+        == "I don't have a useful response yet."
+    )
+
+def test_extract_response() -> None:
+    result = AURACore._extract_response(
+        prompt=(
+            "<|user|>\n"
+            "Hello\n"
+            "<|assistant|>"
+        ),
+        generated=(
+            "<|user|>\n"
+            "Hello\n"
+            "<|assistant|>\n"
+            "Hi there!"
+        ),
+    )
+
+    assert result == "Hi there!"
+
+def test_extract_empty_response() -> None:
+    result = AURACore._extract_response(
+        prompt="hello",
+        generated="hello",
+    )
+
+    assert result == ""

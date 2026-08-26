@@ -83,6 +83,11 @@ class AURACore:
             generated=generated,
         )
 
+        if not assistant_response.strip():
+            assistant_response = (
+                "I don't have a useful response yet."
+            )
+
         self.conversations.add_message(
             conversation_id,
             "assistant",
@@ -96,14 +101,32 @@ class AURACore:
 
     @staticmethod
     def _extract_response(
-        prompt: str,
-        generated: str,
+            prompt: str,
+            generated: str,
     ) -> str:
-        if generated.startswith(prompt):
-            response = generated[
-                len(prompt):
-            ]
-        else:
-            response = generated
+        if not generated:
+            return ""
+
+        response = generated
+
+        if response.startswith(prompt):
+            response = response[len(prompt):]
+
+        if "<|assistant|>" in response:
+            response = response.split(
+                "<|assistant|>",
+                1,
+            )[1]
+
+        for stop_marker in (
+                "<|user|>",
+                "<|system|>",
+                "<|assistant|>",
+        ):
+            if stop_marker in response:
+                response = response.split(
+                    stop_marker,
+                    1,
+                )[0]
 
         return response.strip()
