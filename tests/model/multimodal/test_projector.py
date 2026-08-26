@@ -120,3 +120,64 @@ def test_projector_matches_tiny_transformer_dimension() -> None:
         10,
         config.d_model,
     )
+
+def test_vision_embeddings_can_be_projected() -> None:
+    from model.multimodal.vision_backend import (
+        SimpleVisionEncoder,
+    )
+
+    encoder = SimpleVisionEncoder(
+        embedding_dim=128,
+    )
+
+    projector = ModalityProjector(
+        input_dim=128,
+        output_dim=64,
+    )
+
+    image = torch.randn(
+        2,
+        3,
+        64,
+        64,
+    )
+
+    embeddings = encoder(image)
+
+    projected = projector(
+        embeddings
+    )
+
+    assert projected.shape[0] == 2
+    assert projected.shape[-1] == 64
+
+def test_audio_embeddings_can_be_projected() -> None:
+    from model.multimodal.audio_backend import (
+        SimpleAudioEncoder,
+    )
+
+    encoder = SimpleAudioEncoder(
+        embedding_dim=128,
+    )
+
+    projector = ModalityProjector(
+        input_dim=128,
+        output_dim=64,
+    )
+
+    waveform = torch.randn(
+        2,
+        1,
+        16000,
+    )
+
+    embeddings = encoder(
+        waveform
+    )
+
+    projected = projector(
+        embeddings
+    )
+
+    assert projected.shape[0] == 2
+    assert projected.shape[-1] == 64
