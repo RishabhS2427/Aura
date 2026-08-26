@@ -33,8 +33,20 @@ class MemoryStore:
     Persistent storage will be added later.
     """
 
-    def __init__(self) -> None:
+    def __init__(
+            self,
+            persistent_store=None,
+    ) -> None:
         self._memories: Dict[str, Memory] = {}
+
+        self._persistent_store = (
+            persistent_store
+        )
+
+        if self._persistent_store is not None:
+            self._memories = (
+                self._persistent_store.load()
+            )
 
     def set(
         self,
@@ -70,6 +82,11 @@ class MemoryStore:
 
         self._memories[key] = memory
 
+        if self._persistent_store is not None:
+            self._persistent_store.save(
+                self._memories
+            )
+
         return memory
 
     def get(
@@ -86,7 +103,10 @@ class MemoryStore:
             return False
 
         del self._memories[key]
-
+        if self._persistent_store is not None:
+            self._persistent_store.save(
+                self._memories
+            )
         return True
 
     def contains(
@@ -102,3 +122,8 @@ class MemoryStore:
 
     def clear(self) -> None:
         self._memories.clear()
+
+        if self._persistent_store is not None:
+            self._persistent_store.save(
+                self._memories
+            )
