@@ -152,9 +152,14 @@ class ConversationManager:
                 ]
             )
 
+            if message.role == "assistant":
+                parts.append("<|end|>")
+
         parts.append("<|assistant|>")
 
-        return "\n".join(parts)
+        # Conversation training represents assistant content on
+        # the line immediately following this marker.
+        return "\n".join(parts) + "\n"
 
     def remove(
         self,

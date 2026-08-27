@@ -45,4 +45,4 @@ Learn every component before abstracting it.
 * Agent runtime
 * Memory
 * Skills
-* Voice
+* Voice (Tony stark ai jarvis) 

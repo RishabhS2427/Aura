@@ -76,14 +76,18 @@ class AURAInference:
             return None
 
     @torch.no_grad()
-    def generate(
+    def generate_token_ids(
         self,
-        prompt: str,
+        prompt_token_ids: List[int],
         max_new_tokens: int = 20,
         temperature: float = 1.0,
-    ) -> str:
+        context_window_stride: Optional[int] = None,
+    ) -> List[int]:
         """
-        Generate text autoregressively using greedy decoding.
+        Generate token IDs autoregressively using greedy decoding.
+
+        Keeping this operation at the token level lets callers trim
+        context without decoding a partial UTF-8 sequence first.
         """
 
         if max_new_tokens < 0:
@@ -96,12 +100,18 @@ class AURAInference:
                 "temperature must be greater than 0."
             )
 
-        token_ids = self.encode_prompt(
-            prompt
-        )
+        if (
+            context_window_stride is not None
+            and context_window_stride <= 0
+        ):
+            raise ValueError(
+                "context_window_stride must be greater than 0."
+            )
+
+        token_ids = list(prompt_token_ids)
 
         if not token_ids:
-            return prompt
+            return token_ids
 
         self.model.eval()
 
@@ -112,14 +122,28 @@ class AURAInference:
         )
 
         for _ in range(max_new_tokens):
-            if (
-                len(token_ids)
-                >= self.model.config.max_seq_len
-            ):
-                break
+            if context_window_stride is None:
+                if (
+                    len(token_ids)
+                    >= self.model.config.max_seq_len
+                ):
+                    break
+
+                context_token_ids = token_ids
+            else:
+                # Training windows overlap by one token and reset model
+                # positions at every stride. Use the same framing during
+                # generation so long conversation prompts remain aligned
+                # with the examples that trained the model.
+                window_start = (
+                    (len(token_ids) - 1)
+                    // context_window_stride
+                ) * context_window_stride
+
+                context_token_ids = token_ids[window_start:]
 
             logits = self.next_token_logits(
-                token_ids
+                context_token_ids
             )
 
             scaled_logits = (
@@ -143,6 +167,25 @@ class AURAInference:
                 next_token_id
             )
 
-        return self.tokenizer.decode(
-            token_ids
+        return token_ids
+
+    @torch.no_grad()
+    def generate(
+        self,
+        prompt: str,
+        max_new_tokens: int = 20,
+        temperature: float = 1.0,
+    ) -> str:
+        """
+        Generate text autoregressively using greedy decoding.
+        """
+
+        token_ids = self.generate_token_ids(
+            prompt_token_ids=self.encode_prompt(
+                prompt
+            ),
+            max_new_tokens=max_new_tokens,
+            temperature=temperature,
         )
+
+        return self.tokenizer.decode(token_ids)

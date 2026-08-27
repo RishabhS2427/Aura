@@ -172,8 +172,10 @@ def test_empty_generated_response_does_not_break_conversation(
         "test-empty"
     )
 
-    core.inference.generate = (
-        lambda prompt, max_new_tokens: prompt
+    core.inference.generate_token_ids = (
+        lambda prompt_token_ids, max_new_tokens, **_: (
+            prompt_token_ids
+        )
     )
 
     response = core.chat(
@@ -221,3 +223,37 @@ def test_extract_empty_response() -> None:
     )
 
     assert result == ""
+
+
+def test_chat_reserves_context_for_generation() -> None:
+    core = create_core()
+
+    core.create_conversation("test-context")
+
+    observed = {}
+
+    def generate_token_ids(
+        prompt_token_ids,
+        max_new_tokens,
+        context_window_stride,
+    ):
+        observed["prompt_tokens"] = len(prompt_token_ids)
+        observed["max_new_tokens"] = max_new_tokens
+        observed["context_window_stride"] = context_window_stride
+
+        return prompt_token_ids + core.inference.tokenizer.encode(
+            "Hi!<|end|>"
+        )
+
+    core.inference.generate_token_ids = generate_token_ids
+
+    response = core.chat(
+        conversation_id="test-context",
+        message="Hello " * 30,
+        max_new_tokens=20,
+    )
+
+    assert observed["prompt_tokens"] > core.inference.model.config.max_seq_len
+    assert observed["max_new_tokens"] == 20
+    assert observed["context_window_stride"] == 63
+    assert response.response == "Hi!"

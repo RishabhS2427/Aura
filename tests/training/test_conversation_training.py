@@ -170,3 +170,94 @@ def test_conversation_response_only_training() -> None:
     )
 
     assert metrics.loss >= 0.0
+
+
+def test_long_conversation_is_split_into_windows() -> None:
+    conversation = ConversationExample(
+        language_code="en-in",
+        turns=[
+                  ConversationTurn(
+                      role="system",
+                      content="You are AURA.",
+                  ),
+                  ConversationTurn(
+                      role="user",
+                      content="Hello.",
+                  ),
+                  ConversationTurn(
+                      role="assistant",
+                      content="Hello!",
+                  ),
+              ]
+              * 20,
+    )
+
+    tokenizer = BPETokenizer.train(
+        texts=[
+            conversation.format_text()
+        ],
+        num_merges=20,
+    )
+
+    pipeline = TrainingDataPipeline(
+        tokenizer=tokenizer,
+        sequence_length=32,
+        batch_size=1,
+        device=torch.device("cpu"),
+    )
+
+    batches = list(
+        pipeline.conversation_training_batches(
+            conversation=conversation,
+            max_sequence_length=32,
+        )
+    )
+
+    assert len(batches) > 1
+
+    for (
+            input_ids,
+            target_ids,
+            target_mask,
+    ) in batches:
+        assert input_ids.shape == target_ids.shape
+        assert target_ids.shape == target_mask.shape
+        assert input_ids.shape[1] <= 31
+
+    def test_short_conversation_uses_one_window() -> None:
+        conversation = ConversationExample(
+            language_code="en-in",
+            turns=[
+                ConversationTurn(
+                    role="user",
+                    content="Hello.",
+                ),
+                ConversationTurn(
+                    role="assistant",
+                    content="Hi.",
+                ),
+            ],
+        )
+
+        tokenizer = BPETokenizer.train(
+            texts=[
+                conversation.format_text()
+            ],
+            num_merges=10,
+        )
+
+        pipeline = TrainingDataPipeline(
+            tokenizer=tokenizer,
+            sequence_length=32,
+            batch_size=1,
+            device=torch.device("cpu"),
+        )
+
+        batches = list(
+            pipeline.conversation_training_batches(
+                conversation=conversation,
+                max_sequence_length=32,
+            )
+        )
+
+        assert len(batches) == 1

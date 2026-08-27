@@ -1,4 +1,5 @@
 import uuid
+from pathlib import Path
 
 from runtime.factory import create_aura_core
 
@@ -8,9 +9,30 @@ def run() -> None:
     print("Type 'exit' or 'quit' to stop.")
     print()
 
+    project_root = Path(__file__).resolve().parent.parent
+    models_directory = project_root / "models"
+
+    conversational_checkpoint = models_directory / (
+        "aura_conversation.pt"
+    )
+
+    checkpoint_path = (
+        str(conversational_checkpoint)
+        if conversational_checkpoint.is_file()
+        else str(models_directory / "aura_tiny.pt")
+    )
+
     core = create_aura_core(
-        checkpoint_path="models/aura_tiny.pt",
-        tokenizer_path="models/aura_tokenizer.json",
+        checkpoint_path=checkpoint_path,
+        tokenizer_path=str(
+            models_directory / "aura_tokenizer.json"
+        ),
+        memory_path=str(
+            project_root / "data/memory/memory.json"
+        ),
+        filesystem_root=str(
+            project_root / "data/workspace"
+        ),
     )
 
     conversation_id = str(

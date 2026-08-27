@@ -60,6 +60,9 @@ class ConversationExample:
                 turn.content.strip()
             )
 
+            if turn.role.strip().lower() == "assistant":
+                parts.append("<|end|>")
+
         return "\n".join(parts)
 
     def response_mask(
@@ -98,15 +101,20 @@ class ConversationExample:
                     content_start + len(content)
             )
 
+            current_char_offset = content_end
+
             if role == "assistant":
+                end_marker = "\n<|end|>"
+
+                formatted_parts.append(end_marker)
+                current_char_offset += len(end_marker)
+
                 response_ranges.append(
                     (
                         content_start,
-                        content_end,
+                        current_char_offset,
                     )
                 )
-
-            current_char_offset = content_end
 
             if index < len(self.turns) - 1:
                 formatted_parts.append("\n")

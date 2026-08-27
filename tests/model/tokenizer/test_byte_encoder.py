@@ -61,3 +61,9 @@ def test_byte_encoder() -> None:
     print("Original:", text)
     print("Encoded:", encoded)
     print("Decoded:", decoded)
+
+
+def test_decode_invalid_utf8_replaces_malformed_bytes() -> None:
+    tokenizer = ByteEncoder()
+
+    assert tokenizer.decode([0xFF]) == "\ufffd"

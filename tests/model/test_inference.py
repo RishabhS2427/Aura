@@ -83,6 +83,39 @@ def test_generate_keeps_prompt() -> None:
     assert result.startswith(prompt)
 
 
+def test_generate_token_ids_keeps_prompt_tokens() -> None:
+    inference = create_inference()
+
+    prompt_token_ids = inference.encode_prompt("hello")
+
+    result = inference.generate_token_ids(
+        prompt_token_ids=prompt_token_ids,
+        max_new_tokens=5,
+    )
+
+    assert result[:len(prompt_token_ids)] == prompt_token_ids
+
+
+def test_generation_window_can_advance_past_context_limit() -> None:
+    inference = create_inference()
+
+    prompt_token_ids = inference.encode_prompt("hello")
+    repeated_prompt = (
+        prompt_token_ids
+        * inference.model.config.max_seq_len
+    )
+
+    result = inference.generate_token_ids(
+        prompt_token_ids=repeated_prompt,
+        max_new_tokens=1,
+        context_window_stride=(
+            inference.model.config.max_seq_len - 1
+        ),
+    )
+
+    assert len(result) == len(repeated_prompt) + 1
+
+
 def test_generate_zero_tokens_returns_prompt() -> None:
     inference = create_inference()
 

@@ -42,7 +42,8 @@ def test_conversation_format() -> None:
         "<|user|>\n"
         "Hello.\n"
         "<|assistant|>\n"
-        "Hi."
+        "Hi.\n"
+        "<|end|>"
     )
 
 
@@ -107,3 +108,41 @@ def test_response_mask() -> None:
 
     assert any(mask)
     assert not all(mask)
+
+
+def test_response_mask_includes_assistant_end_marker() -> None:
+    conversation = ConversationExample(
+        language_code="en-in",
+        turns=[
+            ConversationTurn(
+                role="user",
+                content="Hello.",
+            ),
+            ConversationTurn(
+                role="assistant",
+                content="Hi.",
+            ),
+        ],
+    )
+
+    tokenizer = BPETokenizer.train(
+        texts=[conversation.format_text()],
+        num_merges=0,
+    )
+
+    token_ids = tokenizer.encode(conversation.format_text())
+    mask = conversation.response_mask(tokenizer)
+
+    marked_text = tokenizer.decode(
+        [
+            token_id
+            for token_id, is_response in zip(
+                token_ids,
+                mask,
+            )
+            if is_response
+        ]
+    )
+
+    assert "Hi." in marked_text
+    assert "<|end|>" in marked_text

@@ -42,4 +42,10 @@ class ByteEncoder:
 
         data = bytes(token_ids)
 
-        return data.decode("utf-8")
+        # During autoregressive generation, a byte-level model can
+        # produce an incomplete UTF-8 sequence. Decoding must remain
+        # total so a malformed candidate cannot crash the chat runtime.
+        return data.decode(
+            "utf-8",
+            errors="replace",
+        )

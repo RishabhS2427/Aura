@@ -93,8 +93,20 @@ def test_prompt_ends_with_assistant_marker() -> None:
     )
 
     assert prompt.endswith(
-        "<|assistant|>"
+        "<|assistant|>\n"
     )
+
+
+def test_prompt_marks_completed_assistant_responses() -> None:
+    manager = ConversationManager()
+
+    manager.create("chat-1")
+    manager.add_message("chat-1", "user", "Hello")
+    manager.add_message("chat-1", "assistant", "Hi!")
+
+    prompt = manager.build_prompt("chat-1")
+
+    assert "Hi!\n<|end|>\n<|assistant|>\n" in prompt
 
 
 def test_max_messages_is_enforced() -> None:

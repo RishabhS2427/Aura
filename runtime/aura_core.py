@@ -69,18 +69,32 @@ class AURACore:
             message,
         )
 
-        prompt = self.conversations.build_prompt(
-            conversation_id
+        (
+            prompt_token_ids,
+            generation_limit,
+            context_window_stride,
+        ) = (
+            self._build_generation_context(
+                conversation_id=conversation_id,
+                max_new_tokens=max_new_tokens,
+            )
         )
 
-        generated = self.inference.generate(
-            prompt=prompt,
-            max_new_tokens=max_new_tokens,
+        generated_token_ids = (
+            self.inference.generate_token_ids(
+                prompt_token_ids=prompt_token_ids,
+                max_new_tokens=generation_limit,
+                context_window_stride=context_window_stride,
+            )
         )
 
         assistant_response = self._extract_response(
-            prompt=prompt,
-            generated=generated,
+            prompt="",
+            generated=self.inference.tokenizer.decode(
+                generated_token_ids[
+                    len(prompt_token_ids):
+                ]
+            ),
         )
 
         if not assistant_response.strip():
@@ -97,6 +111,47 @@ class AURACore:
         return ChatResponse(
             conversation_id=conversation.conversation_id,
             response=assistant_response,
+        )
+
+    def _build_generation_context(
+        self,
+        conversation_id: str,
+        max_new_tokens: int,
+    ) -> tuple:
+        """
+        Build token context using the same windows as training.
+
+        Long conversations retain their full token history. The inference
+        layer selects the active overlap window for each next token,
+        matching TrainingDataPipeline.conversation_training_batches.
+        """
+
+        if max_new_tokens < 0:
+            raise ValueError(
+                "max_new_tokens cannot be negative."
+            )
+
+        context_limit = self.inference.model.config.max_seq_len
+
+        prompt = self.conversations.build_prompt(
+            conversation_id
+        )
+
+        prompt_token_ids = self.inference.encode_prompt(
+            prompt
+        )
+
+        if context_limit < 2:
+            return (
+                prompt_token_ids[-context_limit:],
+                0,
+                None,
+            )
+
+        return (
+            prompt_token_ids,
+            max_new_tokens,
+            context_limit - 1,
         )
 
     @staticmethod
@@ -119,6 +174,7 @@ class AURACore:
             )[1]
 
         for stop_marker in (
+                "<|end|>",
                 "<|user|>",
                 "<|system|>",
                 "<|assistant|>",

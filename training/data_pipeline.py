@@ -207,10 +207,25 @@ class TrainingDataPipeline:
             texts
         )
 
-    def conversation_training_batch(
+    def conversation_training_batches(
             self,
             conversation: ConversationExample,
-    ) -> tuple:
+            max_sequence_length: int,
+    ) -> Iterator[tuple]:
+        """
+        Create response-masked training windows from a
+        conversation of any length.
+
+        Windows are limited to max_sequence_length and
+        overlap by one token so information is not lost
+        at window boundaries.
+        """
+
+        if max_sequence_length < 2:
+            raise ValueError(
+                "max_sequence_length must be at least 2."
+            )
+
         text = conversation.format_text()
 
         token_ids = self.tokenizer.encode(
@@ -229,32 +244,95 @@ class TrainingDataPipeline:
 
         if len(token_ids) < 2:
             raise ValueError(
-                "Conversation must contain at least "
-                "two tokens."
+                "Conversation must contain at least two tokens."
             )
 
-        input_ids = torch.tensor(
-            token_ids[:-1],
-            dtype=torch.long,
-            device=self.device,
-        ).unsqueeze(0)
+        if len(token_ids) <= max_sequence_length:
+            windows = [
+                (
+                    token_ids,
+                    mask,
+                )
+            ]
+        else:
+            windows = []
 
-        target_ids = torch.tensor(
-            token_ids[1:],
-            dtype=torch.long,
-            device=self.device,
-        ).unsqueeze(0)
+            start = 0
 
-        target_mask = torch.tensor(
-            mask[1:],
-            dtype=torch.bool,
-            device=self.device,
-        ).unsqueeze(0)
+            while start < len(token_ids):
+                end = min(
+                    start + max_sequence_length,
+                    len(token_ids),
+                )
 
-        return (
-            input_ids,
-            target_ids,
-            target_mask,
+                windows.append(
+                    (
+                        token_ids[start:end],
+                        mask[start:end],
+                    )
+                )
+
+                if end == len(token_ids):
+                    break
+
+                # One-token overlap preserves autoregressive
+                # continuity between adjacent windows.
+                start = end - 1
+
+        for window_tokens, window_mask in windows:
+            if len(window_tokens) < 2:
+                continue
+
+            input_ids = torch.tensor(
+                window_tokens[:-1],
+                dtype=torch.long,
+                device=self.device,
+            ).unsqueeze(0)
+
+            target_ids = torch.tensor(
+                window_tokens[1:],
+                dtype=torch.long,
+                device=self.device,
+            ).unsqueeze(0)
+
+            target_mask = torch.tensor(
+                window_mask[1:],
+                dtype=torch.bool,
+                device=self.device,
+            ).unsqueeze(0)
+
+            # A window that contains no assistant target
+            # tokens cannot contribute to response-only loss.
+            if not torch.any(target_mask):
+                continue
+
+            yield (
+                input_ids,
+                target_ids,
+                target_mask,
+            )
+
+    def conversation_training_batch(
+            self,
+            conversation: ConversationExample,
+    ) -> tuple:
+        """
+        Return the first valid response-masked training batch
+        for a conversation.
+
+        Kept for compatibility with the existing training API.
+        """
+
+        batches = list(
+            self.conversation_training_batches(
+                conversation=conversation,
+                max_sequence_length=self.sequence_length,
+            )
         )
 
+        if not batches:
+            raise ValueError(
+                "Conversation produced no training batches."
+            )
 
+        return batches[0]
